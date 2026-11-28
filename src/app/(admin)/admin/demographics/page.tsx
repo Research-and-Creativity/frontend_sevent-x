@@ -229,7 +229,7 @@ export default function AdminDemographicsPage() {
       {/* Header Halaman */}
       <div className="bg-[#15161A] border border-white/10 rounded-2xl p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+          <div className="flex-1 min-w-0">
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
               Demografi Peserta
             </h1>
@@ -237,7 +237,7 @@ export default function AdminDemographicsPage() {
               Statistik sebaran jenjang pendidikan (SMA/SMK vs Kuliah), institusi, dan asal wilayah peserta SEVENT X
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
             <button
               type="button"
               onClick={() => refetch()}
@@ -253,23 +253,23 @@ export default function AdminDemographicsPage() {
               type="button"
               onClick={handleExportExcel}
               disabled={isLoading || isExportingExcel || !teams.length}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-xs font-semibold transition-colors disabled:opacity-50 shadow-[0_0_20px_rgba(16,185,129,0.1)]"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white text-black text-xs font-semibold hover:bg-white/90 transition-colors disabled:opacity-50"
             >
               {isExportingExcel ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <FileSpreadsheet className="w-3.5 h-3.5" />
               )}
-              <span>Export Excel (.xlsx)</span>
+              <span>Download Excel (.xlsx)</span>
             </button>
             <button
               type="button"
               onClick={handleExportCSV}
               disabled={isLoading || !teams.length}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/70 border border-white/10 text-xs font-semibold transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-white/15 bg-white/[0.02] text-white/80 text-xs font-medium hover:bg-white/[0.05] transition-colors disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Export CSV</span>
+              <span>Download CSV</span>
             </button>
           </div>
         </div>
