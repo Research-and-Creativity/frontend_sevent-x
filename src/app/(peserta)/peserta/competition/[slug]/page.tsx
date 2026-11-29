@@ -269,7 +269,7 @@ const LINK_FIELDS_BY_COMPETITION: Record<
   "software-development": [
     { name: "githubUrl", label: "Github Repository", required: true },
     { name: "demoVideoUrl", label: "Demonstration Video", required: true },
-    { name: "deploymentUrl", label: "Live Deployment", required: false },
+    { name: "deploymentUrl", label: "Live Deployment (Link Drive untuk .apk)", required: false },
   ],
   "ui-ux": [
     { name: "figmaUrl", label: "Figma Design", required: true },
@@ -288,7 +288,7 @@ function linkFieldsFor(slug: string, existing: Submission | null | undefined) {
   const labels: Record<LinkFieldName, string> = {
     githubUrl: "Github Repository",
     demoVideoUrl: "Demonstration Video",
-    deploymentUrl: "Live Deployment",
+    deploymentUrl: "Live Deployment (Link Drive untuk .apk)",
     figmaUrl: "Figma Design",
     prototypeUrl: "Prototype",
   };
