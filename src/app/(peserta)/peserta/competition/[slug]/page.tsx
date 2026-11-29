@@ -177,6 +177,65 @@ function getErrorMessage(err: unknown, fallback: string) {
   return err instanceof Error ? err.message : fallback;
 }
 
+/**
+ * Ubah error saat submit/draft menjadi pesan yang ramah pengguna.
+ * Deteksi kode axios (timeout, jaringan, file terlalu besar, dsb.)
+ * supaya peserta tidak bingung kenapa tombol nempel / gagal.
+ */
+function getSubmissionErrorMessage(err: unknown, isFinal: boolean): string {
+  const action = isFinal ? "mengirim karya" : "menyimpan draft";
+
+  // Timeout axios (ECONNABORTED)
+  if (
+    err &&
+    typeof err === "object" &&
+    "code" in err &&
+    (err as { code?: string }).code === "ECONNABORTED"
+  ) {
+    return `Gagal ${action} karena waktu habis. Banyak peserta yang mengunggah secara bersamaan. Coba lagi dalam beberapa saat.`;
+  }
+
+  // Jaringan putus / gagal konek ke backend
+  if (
+    err &&
+    typeof err === "object" &&
+    "code" in err &&
+    ((err as { code?: string }).code === "ECONNREFUSED" ||
+      (err as { code?: string }).code === "ETIMEDOUT" ||
+      (err as { code?: string }).code === "ERR_NETWORK")
+  ) {
+    return `Gagal ${action}. Periksa koneksi internet Anda, lalu coba lagi.`;
+  }
+
+  // Respons backend ada (termasuk 400, 413, 500, dsb.)
+  if (err && typeof err === "object" && "response" in err) {
+    const response = (err as {
+      response?: {
+        status?: number;
+        data?: { message?: string };
+      };
+    }).response;
+
+    if (response?.data?.message) return response.data.message;
+
+    if (response?.status === 413) {
+      return "File terlalu besar. Maksimum 10 MB per file. Kompress ulang lalu coba lagi.";
+    }
+    if (response?.status === 401 || response?.status === 403) {
+      return "Sesi login Anda sudah berakhir. Silakan login kembali untuk mengirim karya.";
+    }
+    if (response?.status && response.status >= 500) {
+      return "Terjadi gangguan server. Tim kami sedang memperbaiki, silakan coba lagi nanti.";
+    }
+  }
+
+  return err instanceof Error
+    ? err.message
+    : isFinal
+      ? "Gagal mengirim karya. Coba lagi nanti."
+      : "Gagal menyimpan draft. Coba lagi nanti.";
+}
+
 // Field form mengikuti createSubmissionSchema di backend.
 interface SubmissionForm {
   projectTitle: string;
@@ -538,10 +597,7 @@ export default function CompetitionRegistrationPage() {
       );
     } catch (err) {
       toast.error(
-        getErrorMessage(
-          err,
-          status === "SUBMITTED" ? "Gagal mengirim karya." : "Gagal menyimpan draft."
-        )
+        getSubmissionErrorMessage(err, status === "SUBMITTED")
       );
     }
   };

@@ -1,11 +1,14 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "@/store/auth-store";
 
-const baseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const rawBaseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+// Hilangkan trailing slash supaya gabungan path tidak jadi "//api/..." (404)
+const baseURL = rawBaseURL.replace(/\/+$/, "");
 
 export const apiClient = axios.create({
   baseURL,
   withCredentials: true,
+  timeout: 120000, // 2 menit — agar request tidak nge-hang abang kalau backend/Drive lambat
   headers: {
     "Content-Type": "application/json",
   },
