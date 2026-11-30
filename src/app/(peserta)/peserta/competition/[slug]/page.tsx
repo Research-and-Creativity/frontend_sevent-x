@@ -212,15 +212,17 @@ function getSubmissionErrorMessage(err: unknown, isFinal: boolean): string {
     const response = (err as {
       response?: {
         status?: number;
-        data?: { message?: string; errors?: Array<{ field?: string; message?: string }> };
+        data?: { message?: string; errorDetail?: Array<{ field?: string; message?: string }> | any; errors?: Array<{ field?: string; message?: string }> };
       };
     }).response;
 
     if (response?.data?.message) {
-      // Tampilkan detail field yang gagal validasi (jika ada)
-      if (response?.data?.errors && Array.isArray(response.data.errors) && response.data.errors.length > 0) {
-        const fieldDetails = response.data.errors
-          .map((e) => `${e.field || "?"}: ${e.message || "invalid"}`)
+      // Tampilkan detail field yang gagal validasi (jika ada).
+      // Backend mengirim field errors di key `errorDetail` (sendError); fallback ke `errors`.
+      const detail = response?.data?.errorDetail ?? response?.data?.errors;
+      if (Array.isArray(detail) && detail.length > 0) {
+        const fieldDetails = detail
+          .map((e: { field?: string; message?: string }) => `${e?.field || "?"}: ${e?.message || "invalid"}`)
           .join("; ");
         return `${response.data.message} — ${fieldDetails}`;
       }
