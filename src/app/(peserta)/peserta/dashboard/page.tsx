@@ -533,7 +533,7 @@ export default function PesertaDashboardPage() {
                 : submission?.status === "SUBMITTED"
                 ? "Submitted"
                 : submission?.status === "DRAFT"
-                ? "Draft tersimpan — belum dikirim"
+                ? "Draft tersimpan - belum dikirim"
                 : "Not Submitted"}
             </div>
           </div>
