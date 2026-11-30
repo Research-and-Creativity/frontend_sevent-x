@@ -425,6 +425,7 @@ export default function CompetitionRegistrationPage() {
   const isEligible =
     (requirements?.teamApproved ?? false) &&
     (requirements?.paymentApproved ?? false) &&
+    (requirements?.timelineActive ?? false) &&
     (requirements?.allMembersDocumentsApproved ?? false);
   const allDocsApproved = requirements?.allMembersDocumentsApproved ?? false;
 
@@ -1186,10 +1187,10 @@ export default function CompetitionRegistrationPage() {
                     </div>
                     <p className="relative mt-3 text-xs text-text-secondary">
                       {!isEligible
-                        ? "Karya hanya bisa disimpan/dikirim setelah semua dokumen verifikasi tim disetujui dan pembayaran disetujui."
+                        ? "Karya bisa disimpan/dikirim jika pembayaran dan semua dokumen anggota disetujui, serta fase Upload Karya masih aktif."
                         : isLeader
                         ? "Save Progress boleh dilakukan semua anggota. Submit All hanya leader, dan begitu dikirim karya ditutup dari perubahan."
-                        : "Kamu boleh menyimpan draf. Pengiriman final (Submit All) dilakukan oleh leader."}
+                        : "Submit All dinonaktifkan karena hanya ketua tim yang bisa mengirim. Kamu tetap bisa Save Progress; minta ketua tim untuk menekan Submit All."}
                     </p>
                   </>
                 )}
@@ -1201,7 +1202,7 @@ export default function CompetitionRegistrationPage() {
                 title="Kirim karya sekarang?"
                 description={
                   !isEligible
-                    ? "Tidak bisa mengirim karya karena masih ada syarat yang belum terpenuhi. Pastikan semua dokumen verifikasi sudah disetujui dan pembayaran sudah disetujui."
+                    ? "Tidak bisa mengirim karya karena syarat belum terpenuhi. Pastikan pembayaran dan semua dokumen verifikasi anggota disetujui, serta fase Upload Karya masih aktif."
                     : "Submit All akan mengirim karya tim ke panitia dan menutupnya dari perubahan. Pastikan seluruh isian dan lampiran sudah benar."
                 }
                 confirmText={isEligible ? "Submit All" : "Kembali"}

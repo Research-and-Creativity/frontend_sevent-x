@@ -513,15 +513,19 @@ export default function PesertaDashboardPage() {
               className={`font-display text-xl sm:text-2xl font-bold ${
                 hasJoined && !(eligibility?.requirements.paymentApproved)
                   ? "text-white/70"
-                  : submission
+                  : submission?.status === "SUBMITTED"
                   ? "text-emerald-400"
+                  : submission?.status === "DRAFT"
+                  ? "text-amber-400"
                   : "text-rose-400"
               }`}
             >
               {hasJoined && !(eligibility?.requirements.paymentApproved)
                 ? "Waiting for payment"
-                : submission
+                : submission?.status === "SUBMITTED"
                 ? "Submitted"
+                : submission?.status === "DRAFT"
+                ? "Draft tersimpan — belum dikirim"
                 : "Not Submitted"}
             </div>
           </div>
