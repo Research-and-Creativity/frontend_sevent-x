@@ -225,8 +225,16 @@ export default function PesertaDashboardPage() {
 
   // Batas waktu mengikuti tahap timeline yang sedang berjalan. Tanpa tim,
   // tahapnya belum diketahui sehingga tidak ditampilkan.
-  const activeStage = timeline.find((stage) => stage.isActive);
+  const submissionStage = timeline.find(
+    (stage) => stage.phase === "UPLOAD_KARYA" && stage.isActive
+  );
+  const activeStage = submissionStage ?? timeline.find((stage) => stage.isActive);
   const deadline = activeStage ? new Date(activeStage.endDate) : null;
+  const deadlineLabel = submissionStage
+    ? "Until submission deadline"
+    : activeStage
+    ? `Until ${activeStage.stageName} berakhir`
+    : "";
 
   return (
     <div className="relative isolate space-y-6">
@@ -557,7 +565,7 @@ export default function PesertaDashboardPage() {
             {deadline ? formatCountdown(deadline, now) : "--"}
           </div>
           <p className="relative mt-2 text-[11px] text-text-secondary">
-            Until submission deadline
+            {deadlineLabel}
           </p>
         </div>
       </div>
