@@ -1153,7 +1153,9 @@ export default function CompetitionRegistrationPage() {
                         disabled={submissionMutation.isPending || !isEligible}
                         className="rounded-full border border-white/25 bg-white/[0.03] px-6 h-10 text-xs font-semibold text-text-secondary transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-60"
                       >
-                        {submissionMutation.isPending ? "Saving..." : "Save Progress"}
+                        {submissionMutation.isPending
+                          ? "Mengunggah berkas & menyimpan…"
+                          : "Save Progress"}
                       </Button>
                       <Button
                         type="button"
@@ -1161,7 +1163,9 @@ export default function CompetitionRegistrationPage() {
                         disabled={!isLeader || submissionMutation.isPending || !isEligible}
                         className="rounded-full bg-white px-6 h-10 text-xs font-semibold text-[#1B235E] shadow-[0_0_30px_rgba(46,92,255,0.45)] hover:bg-white/90 disabled:opacity-60"
                       >
-                        Submit All
+                        {submissionMutation.isPending
+                          ? "Mengunggah berkas & mengirim…"
+                          : "Submit All"}
                       </Button>
                     </div>
                     <p className="relative mt-3 text-xs text-text-secondary">
