@@ -212,11 +212,20 @@ function getSubmissionErrorMessage(err: unknown, isFinal: boolean): string {
     const response = (err as {
       response?: {
         status?: number;
-        data?: { message?: string };
+        data?: { message?: string; errors?: Array<{ field?: string; message?: string }> };
       };
     }).response;
 
-    if (response?.data?.message) return response.data.message;
+    if (response?.data?.message) {
+      // Tampilkan detail field yang gagal validasi (jika ada)
+      if (response?.data?.errors && Array.isArray(response.data.errors) && response.data.errors.length > 0) {
+        const fieldDetails = response.data.errors
+          .map((e) => `${e.field || "?"}: ${e.message || "invalid"}`)
+          .join("; ");
+        return `${response.data.message} — ${fieldDetails}`;
+      }
+      return response.data.message;
+    }
 
     if (response?.status === 413) {
       return "File terlalu besar. Maksimum 10 MB per file. Kompress ulang lalu coba lagi.";
@@ -558,6 +567,16 @@ export default function CompetitionRegistrationPage() {
     }
     if (!isLeader && status === "SUBMITTED") {
       toast.error("Hanya leader yang boleh mengirim karya tim.");
+      return;
+    }
+
+    // Validasi dasar sebelum kirim (hindari error "Validasi input gagal" dari backend)
+    if (!form.projectTitle.trim() || form.projectTitle.trim().length < 2) {
+      toast.error("Judul proyek minimal 2 karakter. Silakan isi terlebih dahulu.");
+      return;
+    }
+    if (!form.description.trim() || form.description.trim().length < 10) {
+      toast.error("Deskripsi proyek minimal 10 karakter. Silakan isi terlebih dahulu.");
       return;
     }
 
