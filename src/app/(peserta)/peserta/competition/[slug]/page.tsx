@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Trash2, UploadCloud, ExternalLink, Copy, Pencil } from "lucide-react";
 import { RULEBOOK_LINKS } from "@/config/site";
 import { toast } from "sonner";
@@ -192,7 +193,7 @@ function getSubmissionErrorMessage(err: unknown, isFinal: boolean): string {
     "code" in err &&
     (err as { code?: string }).code === "ECONNABORTED"
   ) {
-    return `Gagal ${action} karena waktu habis. Banyak peserta yang mengunggah secara bersamaan. Coba lagi dalam beberapa saat.`;
+    return `Proses ${action} memakan waktu terlalu lama. Periksa koneksi internet dan ukuran file, lalu coba lagi.`;
   }
 
   // Jaringan putus / gagal konek ke backend
@@ -315,6 +316,7 @@ function linkFieldsFor(slug: string, existing: Submission | null | undefined) {
 export default function CompetitionRegistrationPage() {
   const params = useParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const slug = typeof params?.slug === "string" ? params.slug : "";
   const proposalTemplateUrl =
     PROPOSAL_TEMPLATE_URLS[slug] ?? PROPOSAL_TEMPLATE_URLS["software-development"];
@@ -617,6 +619,14 @@ export default function CompetitionRegistrationPage() {
           : "Draft tersimpan. Kamu bisa melanjutkannya kapan saja."
       );
     } catch (err) {
+      if (
+        status === "SUBMITTED" &&
+        getErrorMessage(err, "") === "Karya sudah dikirim dan tidak bisa diubah lagi"
+      ) {
+        queryClient.invalidateQueries({ queryKey: ["userSubmission"] });
+        toast.success("Karya sudah berhasil dikirim. Status halaman diperbarui.");
+        return;
+      }
       toast.error(
         getSubmissionErrorMessage(err, status === "SUBMITTED")
       );
@@ -935,7 +945,7 @@ export default function CompetitionRegistrationPage() {
               Product Information
             </h2>
             <p className="relative mt-2 text-sm text-text-secondary">
-              You can fill this form with the Product Title and Description
+              Isi judul dan deskripsi karya Anda di sini.
             </p>
 
             <div className="relative mt-6 space-y-5">
@@ -996,6 +1006,9 @@ export default function CompetitionRegistrationPage() {
                 <h2 className="relative font-display text-xl font-bold tracking-tight text-white">
                   Proposal Karya
                 </h2>
+                <p className="relative mt-2 text-xs text-text-secondary">
+                  Wajib diisi saat mengirim karya. Boleh dikosongkan saat Simpan Draft.
+                </p>
                 <input
                   ref={deliverableInputRef}
                   type="file"
@@ -1020,26 +1033,26 @@ export default function CompetitionRegistrationPage() {
                   <span className="text-sm text-white">
                     {deliverableFile
                       ? deliverableFile.name
-                      : existingFileName ?? "Drag or Upload your files here"}
+                      : existingFileName ?? "Tarik atau unggah file di sini"}
                   </span>
                   <span className="text-xs text-text-secondary">
                     {deliverableFile ? (
                       <>
-                        A new file is ready to replace the previous proposal.
+                        File baru siap mengganti proposal sebelumnya.
                         <br />
-                        (Max 1 File and {formatBytes(SUBMISSION_DELIVERABLE_MAX_BYTES)})
+                        (Maksimal 1 file, {formatBytes(SUBMISSION_DELIVERABLE_MAX_BYTES)})
                       </>
                     ) : existingFileName ? (
                       <>
-                        Proposal already attached and will be sent along.
+                        Proposal sudah terlampir dan akan ikut dikirim.
                         <br />
-                        Pick a new file only if you want to replace it.
+                        Pilih file baru hanya jika ingin menggantinya.
                       </>
                     ) : (
                       <>
-                        Upload your project proposal.
+                        Unggah proposal karya.
                         <br />
-                        (Max 1 File and {formatBytes(SUBMISSION_DELIVERABLE_MAX_BYTES)})
+                        (Maksimal 1 file, {formatBytes(SUBMISSION_DELIVERABLE_MAX_BYTES)})
                       </>
                     )}
                   </span>
@@ -1059,6 +1072,9 @@ export default function CompetitionRegistrationPage() {
                 <h2 className="relative font-display text-xl font-bold tracking-tight text-white">
                   Proposal Orisinalitas
                 </h2>
+                <p className="relative mt-2 text-xs text-text-secondary">
+                  Wajib diisi saat mengirim karya. Boleh dikosongkan saat Simpan Draft.
+                </p>
                 <input
                   ref={originalityInputRef}
                   type="file"
@@ -1083,26 +1099,26 @@ export default function CompetitionRegistrationPage() {
                   <span className="text-sm text-white">
                     {originalityFile
                       ? originalityFile.name
-                      : existingOriginalityFileName ?? "Drag or Upload your files here"}
+                      : existingOriginalityFileName ?? "Tarik atau unggah file di sini"}
                   </span>
                   <span className="text-xs text-text-secondary">
                     {originalityFile ? (
                       <>
-                        A new file is ready to replace the previous proposal.
+                        File baru siap mengganti proposal orisinalitas sebelumnya.
                         <br />
-                        (Max 1 File and {formatBytes(SUBMISSION_DELIVERABLE_MAX_BYTES)})
+                        (Maksimal 1 file, {formatBytes(SUBMISSION_DELIVERABLE_MAX_BYTES)})
                       </>
                     ) : existingOriginalityFileName ? (
                       <>
-                        Proposal already attached and will be sent along.
+                        Proposal orisinalitas sudah terlampir dan akan ikut dikirim.
                         <br />
-                        Pick a new file only if you want to replace it.
+                        Pilih file baru hanya jika ingin menggantinya.
                       </>
                     ) : (
                       <>
-                        Upload your project proposal.
+                        Unggah proposal orisinalitas.
                         <br />
-                        (Max 1 File and {formatBytes(SUBMISSION_DELIVERABLE_MAX_BYTES)})
+                        (Maksimal 1 file, {formatBytes(SUBMISSION_DELIVERABLE_MAX_BYTES)})
                       </>
                     )}
                   </span>
@@ -1201,9 +1217,10 @@ export default function CompetitionRegistrationPage() {
                   External Links
                 </h2>
                 <p className="relative mt-2 text-sm text-text-secondary">
-                  Please make sure this link is open public so we can access it.
-                  Required fields are marked with{" "}
-                  <span className="text-[#7D8CFF]">*</span>.
+                  Pastikan tautan dapat diakses publik oleh juri.
+                  Kolom wajib ditandai dengan{" "}
+                  <span className="text-[#7D8CFF]">*</span>, sedangkan kolom opsional
+                  ditandai <span className="font-normal">(optional)</span>.
                 </p>
 
                 <div className="relative mt-6 space-y-5">
@@ -1338,10 +1355,10 @@ export default function CompetitionRegistrationPage() {
                   <UploadCloud className="h-5 w-5" />
                 </span>
                 <span className="text-sm text-white">
-                  {proofFile ? proofFile.name : "Drag or Upload your files here"}
+                  {proofFile ? proofFile.name : "Tarik atau unggah file di sini"}
                 </span>
                 <span className="text-xs text-text-secondary">
-                  (Max 1 File and {formatBytes(PAYMENT_PROOF_MAX_BYTES)})
+                  (Maksimal 1 file, {formatBytes(PAYMENT_PROOF_MAX_BYTES)})
                 </span>
               </button>
             </div>
