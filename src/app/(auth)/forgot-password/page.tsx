@@ -10,6 +10,10 @@ import * as z from "zod";
 import { apiClient } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/errors";
 import { prefersReducedMotion } from "@/lib/accessibility";
+import TurnstileWidget, {
+  isTurnstileEnabled,
+  type TurnstileWidgetHandle,
+} from "@/components/turnstile-widget";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { useGSAP } from "@gsap/react";
@@ -23,7 +27,9 @@ type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 export default function ForgotPasswordPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null);
 
   const { register, handleSubmit } = useForm<ForgotPasswordFormValues>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -56,13 +62,25 @@ export default function ForgotPasswordPage() {
   };
 
   const onSubmit = async (data: ForgotPasswordFormValues) => {
+    if (isTurnstileEnabled && !turnstileToken) {
+      toast.error(
+        'Verifikasi keamanan belum selesai. Tunggu kotak "Saya bukan robot" selesai, lalu kirim lagi.',
+      );
+      return;
+    }
     setIsLoading(true);
     try {
-      await apiClient.post("/api/auth/forgot-password", data);
+      await apiClient.post("/api/auth/forgot-password", {
+        ...data,
+        turnstileToken: turnstileToken ?? undefined,
+      });
       toast.success("Password reset instructions sent to your email!");
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, "Failed to send reset link."));
     } finally {
+      // Token Turnstile sekali pakai — selalu minta yang baru untuk percobaan berikutnya.
+      turnstileRef.current?.reset();
+      setTurnstileToken(null);
       setIsLoading(false);
     }
   };
@@ -90,6 +108,10 @@ export default function ForgotPasswordPage() {
               <label className="text-xs text-white/70">Email</label>
               <input type="email" placeholder="Email" className="mt-1 w-full h-10 rounded-full border border-white/30 bg-transparent px-5 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-white/70 transition-colors" {...register("email")} />
             </div>
+            <TurnstileWidget
+              ref={turnstileRef}
+              onTokenChange={setTurnstileToken}
+            />
             <button type="submit" disabled={isLoading} className="cursor-pointer w-full h-10 rounded-full bg-white text-black text-sm font-semibold hover:bg-white/90 transition-colors disabled:opacity-60">
               {isLoading ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : "Send Reset Link"}
             </button>

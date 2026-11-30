@@ -16,6 +16,10 @@ import { SocialLinks } from "@/components/social-links";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { prefersReducedMotion } from "@/lib/accessibility";
+import TurnstileWidget, {
+  isTurnstileEnabled,
+  type TurnstileWidgetHandle,
+} from "@/components/turnstile-widget";
 
 const resetPasswordSchema = z.object({
   newPassword: passwordSchema,
@@ -37,6 +41,8 @@ function ResetPasswordFormContent() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null);
 
   const { register, handleSubmit, formState: { errors } } = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordSchema),
@@ -54,9 +60,19 @@ function ResetPasswordFormContent() {
       toast.error("Reset token is missing. Please request a new link.");
       return;
     }
+    if (isTurnstileEnabled && !turnstileToken) {
+      toast.error(
+        'Verifikasi keamanan belum selesai. Tunggu kotak "Saya bukan robot" selesai, lalu simpan lagi.',
+      );
+      return;
+    }
     setIsLoading(true);
     try {
-      await apiClient.post("/api/auth/reset-password", { token, newPassword: data.newPassword });
+      await apiClient.post("/api/auth/reset-password", {
+        token,
+        newPassword: data.newPassword,
+        turnstileToken: turnstileToken ?? undefined,
+      });
       setIsSuccess(true);
       toast.success("Password reset successful!");
       setTimeout(() => router.push("/login"), 2500);
@@ -67,6 +83,9 @@ function ResetPasswordFormContent() {
           : "Failed to reset password.";
       toast.error(getErrorMessage(error, fallback));
     } finally {
+      // Token Turnstile sekali pakai — selalu minta yang baru untuk percobaan berikutnya.
+      turnstileRef.current?.reset();
+      setTurnstileToken(null);
       setIsLoading(false);
     }
   };
@@ -168,6 +187,12 @@ function ResetPasswordFormContent() {
                 {errors.confirmNewPassword && <p className="text-xs text-red-400 mt-1">{errors.confirmNewPassword.message}</p>}
               </div>
 
+              <div className="auth-anim">
+                <TurnstileWidget
+                  ref={turnstileRef}
+                  onTokenChange={setTurnstileToken}
+                />
+              </div>
               <button type="submit" disabled={isLoading} className="w-full h-10 rounded-full bg-white text-black text-sm font-semibold hover:bg-white/90 transition-colors auth-anim disabled:opacity-60">
                 {isLoading ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : "Save and Login"}
               </button>

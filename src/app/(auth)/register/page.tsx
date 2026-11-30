@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
@@ -13,6 +13,10 @@ import { initiateGoogleLogin } from "@/lib/google-auth";
 import { toast } from "sonner";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { SocialLinks } from "@/components/social-links";
+import TurnstileWidget, {
+  isTurnstileEnabled,
+  type TurnstileWidgetHandle,
+} from "@/components/turnstile-widget";
 
 const registerSchema = z
   .object({
@@ -38,6 +42,8 @@ export default function RegisterPage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
   const [isResending, setIsResending] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null);
 
   const {
     register,
@@ -46,6 +52,12 @@ export default function RegisterPage() {
   } = useForm<RegisterFormValues>({ resolver: zodResolver(registerSchema) });
 
   const onSubmit = async (data: RegisterFormValues) => {
+    if (isTurnstileEnabled && !turnstileToken) {
+      toast.error(
+        'Verifikasi keamanan belum selesai. Tunggu kotak "Saya bukan robot" selesai, lalu klik Create Account lagi.',
+      );
+      return;
+    }
     setIsLoading(true);
     try {
       const username = data.email.split("@")[0].replace(/[^a-zA-Z0-9_]/g, "_");
@@ -55,6 +67,7 @@ export default function RegisterPage() {
         username,
         password: data.password,
         institution: data.institution,
+        turnstileToken: turnstileToken ?? undefined,
       };
       await apiClient.post("/api/auth/register", payload);
       setRegisteredEmail(data.email);
@@ -62,6 +75,9 @@ export default function RegisterPage() {
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, "Registration failed."));
     } finally {
+      // Token Turnstile sekali pakai — selalu minta yang baru untuk percobaan berikutnya.
+      turnstileRef.current?.reset();
+      setTurnstileToken(null);
       setIsLoading(false);
     }
   };
@@ -283,6 +299,11 @@ export default function RegisterPage() {
                   </p>
                 )}
               </div>
+
+              <TurnstileWidget
+                ref={turnstileRef}
+                onTokenChange={setTurnstileToken}
+              />
 
               <button
                 type="submit"

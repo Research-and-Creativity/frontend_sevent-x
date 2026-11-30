@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -16,6 +16,10 @@ import type { User } from "@/types/api";
 import { toast } from "sonner";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { SocialLinks } from "@/components/social-links";
+import TurnstileWidget, {
+  isTurnstileEnabled,
+  type TurnstileWidgetHandle,
+} from "@/components/turnstile-widget";
 
 const loginSchema = z.object({
   email: z
@@ -40,6 +44,8 @@ export default function LoginPage() {
   const setAuth = useAuthStore((state) => state.setAuth);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null);
 
   const {
     register,
@@ -48,11 +54,17 @@ export default function LoginPage() {
   } = useForm<LoginFormValues>({ resolver: zodResolver(loginSchema) });
 
   const onSubmit = async (data: LoginFormValues): Promise<void> => {
+    if (isTurnstileEnabled && !turnstileToken) {
+      toast.error(
+        'Verifikasi keamanan belum selesai. Tunggu kotak "Saya bukan robot" selesai, lalu klik Login lagi.',
+      );
+      return;
+    }
     setIsLoading(true);
     try {
       const response = await apiClient.post<LoginResponse>(
         "/api/auth/login",
-        data,
+        { ...data, turnstileToken: turnstileToken ?? undefined },
       );
       const user = response.data?.data?.user;
       const accessToken = response.data?.data?.accessToken;
@@ -77,6 +89,9 @@ export default function LoginPage() {
         ),
       );
     } finally {
+      // Token Turnstile sekali pakai — selalu minta yang baru untuk percobaan berikutnya.
+      turnstileRef.current?.reset();
+      setTurnstileToken(null);
       setIsLoading(false);
     }
   };
@@ -207,6 +222,11 @@ export default function LoginPage() {
                 </p>
               )}
             </div>
+
+            <TurnstileWidget
+              ref={turnstileRef}
+              onTokenChange={setTurnstileToken}
+            />
 
             <div className="flex justify-end">
               <Link
