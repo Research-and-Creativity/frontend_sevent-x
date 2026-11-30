@@ -378,7 +378,11 @@ export function useCreateOrUpdateSubmission() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (formData: FormData) => {
-      const res = await apiClient.post("/api/submissions", formData);
+      // Timeout khusus submission 5 menit (global 120s): upload 2 file + Drive
+      // bisa lebih lama saat jaringan/Drive sedang lambat.
+      const res = await apiClient.post("/api/submissions", formData, {
+        timeout: 300000,
+      });
       return res.data?.data || res.data;
     },
     onSuccess: () => {
