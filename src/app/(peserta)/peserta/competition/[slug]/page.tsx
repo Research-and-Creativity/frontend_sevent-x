@@ -959,14 +959,14 @@ export default function CompetitionRegistrationPage() {
                     Product Title
                   </label>
                   <span className="font-mono text-[11px] text-text-secondary/70">
-                    {form.projectTitle.length}/100
+                    {form.projectTitle.length}/200
                   </span>
                 </div>
                 <input
                   id="product-title"
                   type="text"
                   placeholder="Product Title"
-                  maxLength={100}
+                  maxLength={200}
                   disabled={isLocked}
                   value={form.projectTitle}
                   onChange={(e) =>
