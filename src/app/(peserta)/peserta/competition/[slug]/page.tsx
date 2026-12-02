@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Trash2, UploadCloud, ExternalLink, Copy, Pencil } from "lucide-react";
 import { RULEBOOK_LINKS } from "@/config/site";
+import { apiClient } from "@/lib/api-client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/confirm-modal";
@@ -246,6 +247,35 @@ function getSubmissionErrorMessage(err: unknown, isFinal: boolean): string {
     : isFinal
       ? "Gagal mengirim karya. Coba lagi nanti."
       : "Gagal menyimpan draft. Coba lagi nanti.";
+}
+
+// Error transport: request tidak mendapat respons utuh (bukan validasi backend).
+function isTransportError(err: unknown): boolean {
+  if (!err || typeof err !== "object" || !("code" in err)) return false;
+  const code = (err as { code?: string }).code;
+  return (
+    code === "ERR_NETWORK" ||
+    code === "ECONNABORTED" ||
+    code === "ECONNREFUSED" ||
+    code === "ETIMEDOUT"
+  );
+}
+
+// Setelah koneksi putus, backend bisa saja tetap menyelesaikan proses simpan.
+// Polling status memastikan peserta tidak diminta mengirim ulang karya yang
+// sebenarnya sudah tersimpan (dan otomatis terkunci).
+async function waitForSubmissionSaved(): Promise<boolean> {
+  for (let attempt = 0; attempt < 12; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    try {
+      const res = await apiClient.get("/api/submissions/me");
+      const submission = res.data?.data;
+      if (submission?.status === "SUBMITTED") return true;
+    } catch {
+      // Jaringan mungkin masih belum stabil; lanjut polling.
+    }
+  }
+  return false;
 }
 
 // Field form mengikuti createSubmissionSchema di backend.
@@ -628,6 +658,25 @@ export default function CompetitionRegistrationPage() {
         toast.success("Karya sudah berhasil dikirim. Status halaman diperbarui.");
         return;
       }
+
+      // Request putus di tengah upload: cek dulu apakah backend ternyata
+      // sudah menyimpan karya sebelum menampilkan error.
+      if (status === "SUBMITTED" && isTransportError(err)) {
+        toast.info("Koneksi terputus. Memeriksa apakah karya sudah tersimpan...");
+        if (await waitForSubmissionSaved()) {
+          setDeliverableFile(null);
+          setOriginalityFile(null);
+          queryClient.invalidateQueries({ queryKey: ["userSubmission"] });
+          queryClient.invalidateQueries({ queryKey: ["submissionEligibility"] });
+          toast.success("Karya ternyata sudah berhasil dikirim. Status halaman diperbarui.");
+          return;
+        }
+        toast.error(
+          "Gagal mengirim karya karena koneksi terputus. Simpan draft dulu, lalu klik Kirim Karya tanpa melampirkan file lagi."
+        );
+        return;
+      }
+
       toast.error(
         getSubmissionErrorMessage(err, status === "SUBMITTED")
       );
