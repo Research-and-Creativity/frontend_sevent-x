@@ -138,7 +138,7 @@ export default function JuriWinnerPage() {
                     <p className="text-xs text-text-secondary mt-1">
                       {rankings.length === 0
                         ? "Belum ada karya yang masuk pada kompetisi ini."
-                        : "Pemenang (Juara 1/2) muncul setelah babak final dihitung dan dipublikasikan oleh panitia."}
+                        : "Pemenang (Juara 1/2/3) muncul setelah babak final dihitung dan dipublikasikan oleh panitia."}
                     </p>
                   </td>
                 </tr>
