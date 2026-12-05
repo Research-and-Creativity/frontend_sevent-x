@@ -40,7 +40,8 @@ export default function JuriWinnerPage() {
       if (!r) return null;
       return { ...r, rank: ann.rank as number };
     })
-    .filter((x): x is NonNullable<typeof x> => x !== null);
+    .filter((x): x is NonNullable<typeof x> => x !== null)
+    .sort((a, b) => a.rank - b.rank); // Juara 1, 2, 3
   const { pageItems: pagedWinners } = paginateItems(winners, currentPage, pageSize);
 
   return (

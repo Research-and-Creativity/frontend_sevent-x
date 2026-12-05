@@ -60,6 +60,23 @@ function getErrorMessage(err: unknown, fallback: string) {
   return err instanceof Error ? err.message : fallback;
 }
 
+// Selaras dengan isTeamRegistrationWindowActive di backend
+// (backend-seventx/src/modules/team/team.service.ts): pendaftaran tim tetap
+// diterima selama fase REGISTRATION ATAU UPLOAD_KARYA masih berjalan.
+// Ini gerbang UX saja — keputusan akhir tetap milik backend.
+function isRegistrationWindowOpen(
+  comp: Competition | undefined,
+  now = Date.now()
+) {
+  return ["REGISTRATION", "UPLOAD_KARYA"].some((phase) => {
+    const t = comp?.timelines?.find((x) => x.phase === phase);
+    if (!t) return false;
+    return (
+      now >= new Date(t.startDate).getTime() && now <= new Date(t.endDate).getTime()
+    );
+  });
+}
+
 export default function PesertaCompetitionPage() {
   const router = useRouter();
 
@@ -94,8 +111,9 @@ export default function PesertaCompetitionPage() {
 
   const openCreate = (slug: string) => {
     const comp = competitions.find((c) => c.slug === slug);
-    const regTimeline = comp?.timelines?.find((t) => t.phase === "REGISTRATION");
-    if (regTimeline && Date.now() > new Date(regTimeline.endDate).getTime()) {
+    // Gerbang UX mengikuti backend: window pendaftaran = REGISTRATION atau
+    // UPLOAD_KARYA (keduanya berbagi rentang yang sama).
+    if (comp && !isRegistrationWindowOpen(comp)) {
       toast.error("Periode pendaftaran untuk kompetisi ini telah berakhir.");
       return;
     }
@@ -107,8 +125,9 @@ export default function PesertaCompetitionPage() {
 
   const openJoin = (slug: string) => {
     const comp = competitions.find((c) => c.slug === slug);
-    const regTimeline = comp?.timelines?.find((t) => t.phase === "REGISTRATION");
-    if (regTimeline && Date.now() > new Date(regTimeline.endDate).getTime()) {
+    // Gerbang UX mengikuti backend: window pendaftaran = REGISTRATION atau
+    // UPLOAD_KARYA (keduanya berbagi rentang yang sama).
+    if (comp && !isRegistrationWindowOpen(comp)) {
       toast.error("Periode pendaftaran untuk kompetisi ini telah berakhir.");
       return;
     }
@@ -219,18 +238,26 @@ export default function PesertaCompetitionPage() {
       );
     }
 
-    // Cek status periode pendaftaran kompetisi berdasarkan timeline REGISTRATION
+    // Cek status periode pendaftaran kompetisi. Ditutup hanya bila semua
+    // window yang dipakai backend (REGISTRATION atau UPLOAD_KARYA) sudah lewat.
     const regTimeline = competition.timelines?.find((t) => t.phase === "REGISTRATION");
+    const uploadTimeline = competition.timelines?.find((t) => t.phase === "UPLOAD_KARYA");
     const now = Date.now();
     const isRegistrationClosed = regTimeline
-      ? now > new Date(regTimeline.endDate).getTime()
+      ? !isRegistrationWindowOpen(competition, now)
       : false;
     const isRegistrationNotStarted = regTimeline
       ? now < new Date(regTimeline.startDate).getTime()
       : false;
 
     if (regTimeline && isRegistrationClosed) {
-      const closedDate = new Date(regTimeline.endDate).toLocaleDateString("en-US", {
+      // Tanggal penutupan yang ditampilkan = akhir window terakhir yang masih
+      // diterima backend.
+      const closedDate = new Date(
+        [regTimeline, uploadTimeline]
+          .filter((t): t is NonNullable<typeof t> => Boolean(t))
+          .reduce((acc, t) => Math.max(acc, new Date(t.endDate).getTime()), 0)
+      ).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",

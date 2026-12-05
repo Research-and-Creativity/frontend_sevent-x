@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2, X } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
+import { useJudgeAnnouncements } from "@/hooks/use-juri";
 import { Competition, TieBreakerInfo } from "@/types/api";
 import { TablePagination, paginateItems } from "@/components/shared/table-pagination";
 import {
@@ -200,7 +201,25 @@ export default function AdminResultsPage() {
   const currentKey = activeSlug ? calcEntryKey(activeSlug, roundName) : "";
   const currentEntry = currentKey ? effectiveEntries[currentKey] : undefined;
   const hasCalculated = Boolean(currentEntry);
-  const isPublished = currentEntry?.isPublished ?? false;
+
+  // Status publish dikembalikan oleh SERVER, bukan dari cache sessionStorage.
+  // Ini supaya halaman tidak pernah mengira sebuah babak belum terbit
+  // padahal sudah (pascamuat ulang / ganti perangkat / kalkulasi ulang).
+  const { data: announcementRows = [], isSuccess: announcementsLoaded } =
+    useJudgeAnnouncements(activeSlug || undefined);
+  const publishedKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const row of announcementRows) {
+      if (!row.publishedAt) continue;
+      const slug = row.competition?.slug ?? activeSlug;
+      if (slug) keys.add(calcEntryKey(slug, row.round));
+    }
+    return keys;
+  }, [announcementRows, activeSlug]);
+  const isPublished = announcementsLoaded
+    ? publishedKeys.has(currentKey)
+    : currentEntry?.isPublished ?? false;
+
   const rankings = useMemo(
     () => currentEntry?.rankings ?? [],
     [currentEntry?.rankings],
@@ -341,6 +360,9 @@ export default function AdminResultsPage() {
           [key]: { ...prevEntry, isPublished: true },
         };
       });
+      // Sinkronkan status publish dari server agar badge "Sudah
+      // Dipublikasikan" langsung akurat.
+      await queryClient.invalidateQueries({ queryKey: ["judgeAnnouncements"] });
       toast.success("Pengumuman Pemenang Resmi Berhasil Dipublikasikan!");
     } catch (err) {
       const message =
@@ -413,12 +435,16 @@ export default function AdminResultsPage() {
           <div>
             <button
               type="button"
-              disabled={isCalculating}
+              disabled={isCalculating || isPublished}
               onClick={handleCalculateScores}
               className="w-full flex items-center justify-center gap-2 bg-white text-[#5B6BBF] font-semibold text-sm h-12 px-6 rounded-full shadow-[0_0_20px_rgba(255,255,255,0.15)] hover:bg-white/90 transition-colors cursor-pointer disabled:opacity-50"
             >
               {isCalculating && <Loader2 className="w-4 h-4 animate-spin" />}
-              {isCalculating ? "Mengkalkulasi..." : "Hitung Akumulasi Skor Juri"}
+              {isCalculating
+                ? "Mengkalkulasi..."
+                : isPublished
+                ? "Sudah Dipublikasikan (Terkunci)"
+                : "Hitung Akumulasi Skor Juri"}
             </button>
           </div>
 
@@ -488,13 +514,27 @@ export default function AdminResultsPage() {
                 {hasCalculated && (
                   <>
                     {" - "}
-                    <span className="text-emerald-400 font-semibold">
-                      {rankings.filter((r) => r.isFinalist).length} Finalis
-                    </span>
-                    {" / "}
-                    <span className="text-white/60">
-                      {rankings.filter((r) => !r.isFinalist).length} Tidak Lolos
-                    </span>
+                    {roundName === "FINAL" ? (
+                      <>
+                        <span className="text-emerald-400 font-semibold">
+                          {rankings.filter((r) => r.winnerRank != null).length} Juara
+                        </span>
+                        {" / "}
+                        <span className="text-white/60">
+                          {rankings.filter((r) => r.winnerRank == null).length} Finalis
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-emerald-400 font-semibold">
+                          {rankings.filter((r) => r.isFinalist).length} Finalis
+                        </span>
+                        {" / "}
+                        <span className="text-white/60">
+                          {rankings.filter((r) => !r.isFinalist).length} Tidak Lolos
+                        </span>
+                      </>
+                    )}
                   </>
                 )}
               </p>
@@ -580,7 +620,13 @@ export default function AdminResultsPage() {
                             <span className="text-xs font-normal text-white/50 lg:hidden">Rank</span>
                             <span
                               className={
-                                item.rank <= (roundName === "FINAL" ? 2 : 5)
+                                // Podium FINAL = Juara 1-3 (winnerRank), kuota
+                                // penyisihan = 5 besar.
+                                (
+                                  roundName === "FINAL"
+                                    ? item.winnerRank != null
+                                    : item.rank <= 5
+                                )
                                   ? "text-[#7D8CFF]"
                                   : "text-white/40"
                               }
@@ -729,13 +775,26 @@ export default function AdminResultsPage() {
       {!hasCalculated && (
         <div className="bg-[#15161A] border border-white/10 rounded-2xl p-8 text-center space-y-2">
           <h3 className="font-display text-lg font-bold text-white">
-            Belum Ada Data Kalkulasi
+            {isPublished
+              ? `Hasil ${
+                  roundName === "FINAL" ? "Babak Final" : "Penyisihan"
+                } Sudah Dipublikasikan`
+              : "Belum Ada Data Kalkulasi"}
           </h3>
-          <p className="text-sm text-white/50 max-w-md mx-auto">
-            Pilih cabang kompetisi dan tahap di atas, lalu klik{" "}
+          {isPublished && (
+            <p className="text-sm text-white/50 max-w-md mx-auto">
+              Pengumuman sudah dipublikasikan ke peserta, sehingga hasil tidak
+              dapat dihitung ulang. Peringkat tersimpan di server — buka
+              halaman Pengumuman untuk melihatnya.
+            </p>
+          )}
+          {!isPublished && (
+            <p className="text-sm text-white/50 max-w-md mx-auto">
+              Pilih cabang kompetisi dan tahap di atas, lalu klik{" "}
             <span className="text-white font-medium">&quot;Hitung Skor&quot;</span>{" "}
             untuk melihat akumulasi peringkat dewan juri.
-          </p>
+            </p>
+          )}
         </div>
       )}
 

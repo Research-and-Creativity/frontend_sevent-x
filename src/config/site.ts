@@ -1,10 +1,14 @@
 // Waktu disimpan sebagai ISO 8601 + offset WIB (bukan string tampilan),
 // supaya tidak ambigu dan label bisa dibentuk otomatis.
 //
-// ⚠️ TEMPAT MENGUBAH JADWAL LOMBA.
-// File ini adalah sumber jadwal untuk timeline landing dan fallback countdown.
-// Sinkronkan ke database lewat backend agar validasi server juga menggunakan jadwal ini:
-//   cd ../backend-seventx && npm run timeline:sync
+// ⚠️ TEMPAT MENGUBAH JADWAL TAMPILAN LANDING (saja).
+// File ini HANYA untuk timeline landing dan fallback countdown.
+// Jadwal operasional server (validasi buat tim & submit karya, dashboard,
+// scheduler pengumuman) TIDAK mengambil dari file ini — sumbernya ada di
+// backend: scripts/site-timeline.ts -> DEFAULT_TIMELINE_EVENTS.
+// JANGAN menjalankan `npm run timeline:sync` di backend untuk file ini:
+// perubahan landing cukup deploy frontend (Vercel), tanpa menyentuh database.
+//
 // Fase REGISTRATION & UPLOAD_KARYA sengaja berbagi rentang tanggal yang sama:
 // landing menggabungkannya jadi satu kartu "Pendaftaran & Submission Lomba".
 
