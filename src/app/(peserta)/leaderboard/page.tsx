@@ -120,7 +120,7 @@ export function LeaderboardPage() {
           </tr>
         </thead>
         <tbody>
-          {data.rankings.map(((r: RankingItem), index: number) => {
+          {data.rankings.map((r: RankingItem, index: number) => {
             // Type assertions supaya TS tidak error
             const rank: number = r.rank;
             const teamName: string = r.teamName;
