@@ -14,6 +14,7 @@ import { SubmissionAccordion } from "@/components/juri/submission-accordion";
 import {
   useJudgeSubmissionDetail,
   useSubmitJudgeScore,
+  useUpdateJudgeFeedback,
 } from "@/hooks/use-juri";
 import type {
   JudgeSubmissionDetailResponse,
@@ -66,6 +67,7 @@ function ScoringForm({
 }: ScoringFormProps) {
   const router = useRouter();
   const submitScore = useSubmitJudgeScore(submissionId);
+  const updateFeedback = useUpdateJudgeFeedback(submissionId);
 
   const [scores, setScores] = useState<Record<string, string>>(() => {
     const seeded: Record<string, string> = {};
@@ -80,6 +82,7 @@ function ScoringForm({
     return seeded;
   });
   const [notes, setNotes] = useState(() => feedback ?? "");
+  const [isEditingNotes, setIsEditingNotes] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   const missing = useMemo(
@@ -151,6 +154,22 @@ function ScoringForm({
     } catch (err) {
       toast.error(getErrorMessage(err, "Gagal mengirim penilaian."));
     }
+  };
+
+  const handleSaveNotes = async () => {
+    try {
+      const updated = await updateFeedback.mutateAsync(notes.trim());
+      setNotes(updated.feedback ?? "");
+      setIsEditingNotes(false);
+      toast.success("Catatan tim berhasil diperbarui.");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Gagal memperbarui catatan tim."));
+    }
+  };
+
+  const handleCancelNotes = () => {
+    setNotes(feedback ?? "");
+    setIsEditingNotes(false);
   };
 
   return (
@@ -259,23 +278,61 @@ function ScoringForm({
         </div>
 
         <div className="relative mt-5 space-y-2">
-          <label htmlFor="notes" className="block text-sm text-white/60">
-            Notes for the Team <span className="text-xs text-white/40 font-normal">(Opsional)</span>
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label htmlFor="notes" className="block text-sm text-white/60">
+              Notes for the Team{" "}
+              <span className="text-xs text-white/40 font-normal">(Opsional)</span>
+            </label>
+            {isLocked && !isEditingNotes && (
+              <button
+                type="button"
+                onClick={() => setIsEditingNotes(true)}
+                className="cursor-pointer rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 text-xs font-semibold text-white/80 transition-colors hover:border-white/30 hover:text-white"
+              >
+                Edit Catatan
+              </button>
+            )}
+          </div>
           <Textarea
             id="notes"
             rows={4}
-            disabled={isLocked || submitScore.isPending}
+            maxLength={2000}
+            disabled={
+              (isLocked && !isEditingNotes) ||
+              submitScore.isPending ||
+              updateFeedback.isPending
+            }
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Notes"
             className="min-h-32 rounded-2xl px-6 py-4 bg-white/[0.03] border border-white/30 backdrop-blur-md text-white placeholder:text-white/40 focus-visible:border-[#7D8CFF]/70 focus-visible:ring-0 resize-none disabled:opacity-60"
           />
+          {isLocked && isEditingNotes && (
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={handleCancelNotes}
+                disabled={updateFeedback.isPending}
+                className="cursor-pointer rounded-full border border-white/15 px-5 py-2 text-xs font-semibold text-white/70 transition-colors hover:text-white disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveNotes}
+                disabled={updateFeedback.isPending}
+                className="cursor-pointer rounded-full bg-white px-6 py-2 text-xs font-bold text-[#3B5BFF] transition-colors hover:bg-white/90 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {updateFeedback.isPending ? "Menyimpan..." : "Simpan Catatan"}
+              </button>
+            </div>
+          )}
         </div>
 
         {isLocked ? (
           <p className="relative mt-6 text-sm text-white/60">
-            Penilaian ini sudah dikunci dan tidak dapat diubah.
+            Penilaian ini sudah dikunci. Nilai tidak dapat diubah, tetapi catatan
+            tim masih bisa diperbarui.
           </p>
         ) : (
           <>

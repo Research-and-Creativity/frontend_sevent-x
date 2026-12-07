@@ -224,6 +224,30 @@ export function useSubmitJudgeRecommendation(submissionId: string) {
   });
 }
 
+// Hook 5: Perbarui catatan tim saja tanpa membuka nilai (PATCH /api/judge/submissions/:id/feedback)
+export function useUpdateJudgeFeedback(submissionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (feedback: string) => {
+      const res = await apiClient.patch(
+        `/api/judge/submissions/${submissionId}/feedback`,
+        { feedback }
+      );
+      return (res.data?.data || res.data) as {
+        id: string;
+        feedback: string | null;
+        recommendation: JudgeRecommendation | null;
+        updatedAt: string;
+      };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["judgeSubmissionDetail"],
+      });
+    },
+  });
+}
+
 // Hook 6: Pengumuman (finalis/pemenang) untuk kompetisi juri (GET /api/admin/announcements)
 export function useJudgeAnnouncements(competitionSlug?: string) {
   return useQuery<TeamAnnouncementItem[]>({
