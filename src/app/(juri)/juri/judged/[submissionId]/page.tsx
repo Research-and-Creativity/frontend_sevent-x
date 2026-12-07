@@ -7,6 +7,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import { SubmissionAccordion } from "@/components/juri/submission-accordion";
+import { JudgeNotesEditor } from "@/components/juri/judge-notes-editor";
 import { ScoreSummary, JudgeBreakdownPanel } from "@/components/juri/judgement-panels";
 import {
   useJudgeSubmissionDetail,
@@ -46,9 +47,6 @@ export default function JudgedDetailPage() {
         r.teamId === submission?.team?.id
     );
   }, [rankingsData, params.submissionId, submission]);
-
-  // Catatan tim disimpan sekali per karya-juri (JudgeEvaluation.feedback).
-  const notes = data?.evaluation?.feedback ?? "";
 
   if (isLoading) {
     return (
@@ -143,15 +141,10 @@ export default function JudgedDetailPage() {
 
         <ScoreSummary criteriaList={criteriaList} scores={existingScores} />
 
-        {/* Notes */}
-        <div>
-          <h3 className="text-sm font-semibold text-white/80 mb-2">
-            Notes For The Team
-          </h3>
-          <p className="text-white text-sm whitespace-pre-line">
-            {notes || "-"}
-          </p>
-        </div>
+        <JudgeNotesEditor
+          submissionId={params.submissionId}
+          feedback={data?.evaluation?.feedback ?? null}
+        />
       </div>
 
       {/* Akumulasi Nilai Seluruh Juri */}

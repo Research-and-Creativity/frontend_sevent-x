@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AlertCircle, ChevronUp, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SubmissionAccordion } from "@/components/juri/submission-accordion";
+import { JudgeNotesEditor } from "@/components/juri/judge-notes-editor";
 import {
   JudgeBreakdownPanel,
   ScoreSummary,
@@ -47,7 +48,6 @@ export default function WinnerDetailPage() {
   const criteriaList = data?.criteriaList ?? [];
   const existingScores = data?.existingScores ?? [];
   const teamName = submission?.team?.teamName ?? "-";
-  const notes = data?.evaluation?.feedback ?? "";
 
   // Baris ranking untuk tim ini (dikirim endpoint ranking, bukan dari daftar).
   const ranking =
@@ -140,12 +140,10 @@ export default function WinnerDetailPage() {
         <div className={`${glass} p-6 lg:p-8`}>
           <ScoreSummary criteriaList={criteriaList} scores={existingScores} />
 
-          <div>
-            <h3 className="text-sm font-semibold text-white/80 mb-2">
-              Notes For The Team
-            </h3>
-            <p className="text-white text-sm whitespace-pre-line">{notes || "-"}</p>
-          </div>
+          <JudgeNotesEditor
+            submissionId={submissionId}
+            feedback={data?.evaluation?.feedback ?? null}
+          />
         </div>
       )}
 
