@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, useEffect } from "react";
+import { apiClient } from "@/lib/api-client";
 
 interface RankingItem {
   rank: number;
@@ -33,17 +34,21 @@ export function LeaderboardPage() {
       if (!isAvailable) {
         return null;
       }
-      const res = await fetch("/api/rankings/public?competitionSlug=software-development&round=PENYISIHAN", {
-        credentials: "include",
+      const res = await apiClient.get("/api/announcements/rankings-public", {
+        params: {
+          competitionSlug: "software-development",
+          round: "PENYISIHAN",
+        },
       });
-      const result = await res.json();
-      if (!result || !result.rankings) {
+      const result = res.data;
+      const payload = result?.data ?? result;
+      if (!payload || !Array.isArray(payload.rankings)) {
         return null;
       }
       return {
-        competition: result.competition || "Semua Kompetisi",
-        round: result.round || "PENYISIHAN",
-        rankings: result.rankings,
+        competition: payload.competition || "Semua Kompetisi",
+        round: payload.round || "PENYISIHAN",
+        rankings: payload.rankings,
       };
     },
     staleTime: 5 * 60 * 1000,
@@ -118,7 +123,7 @@ export function LeaderboardPage() {
             <th className="p-4">Kode</th>
             <th className="p-4">Leader</th>
             <th className="p-4 text-[#7D8CFF]">Skor Akhir</th>
-            <th className="p-4">Karya</th>
+            <th className="p-4">Detail</th>
           </tr>
         </thead>
         <tbody>
@@ -158,13 +163,11 @@ export function LeaderboardPage() {
                 <td className="p-4">{leaderName || "-"}</td>
                 <td className="p-4 text-[#7D8CFF] font-medium">{finalScore.toFixed(2)}</td>
                 <td className="p-4">
-                  {hasSubmission ? (
+                  {hasSubmission && submissionId ? (
                     <Link
-                      href="/peserta/competition/software-development"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#7D8CFF] hover:text-white transition-colors text-xs">
-                      Lihat Karya
+                      href={`/peserta/leaderboard/${submissionId}`}
+                      className="text-[#7D8CFF] hover:text-white transition-colors text-xs font-medium">
+                      Detail
                     </Link>
                   ) : (
                     <span className="text-white/30">-</span>
@@ -178,3 +181,5 @@ export function LeaderboardPage() {
     </div>
   );
 }
+
+export default LeaderboardPage;
