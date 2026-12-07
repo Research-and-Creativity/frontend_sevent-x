@@ -48,7 +48,7 @@ export function LeaderboardPage() {
       };
     },
     staleTime: 5 * 60 * 1000,
-    enabled: isAvailable, // Hanya fetch kalau sudah tanggal
+    enabled: isAvailable,
   });
 
   // Jika belum tanggal, tampilkan pesan menunggu
@@ -57,7 +57,17 @@ export function LeaderboardPage() {
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="text-center">
           <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-white/10 border border-white/20 flex items-center justify-center">
-            <i18n-icon name="CalendarX" className="w-10 h-10 text-white/60" />
+            <div className="w-10 h-10 text-white/60 flex items-center justify-center rounded-full bg-white/20">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                <line x1="7" y1="6" x2="17" y2="6"/>
+                <line x1="7" y1="12" x2="17" y2="12"/>
+                <line x1="3" y1="4" x2="9" y4="4"/>
+                <line x1="15" y1="4" x2="21" y4="4"/>
+                <line x1="3" y1="20" x2="9" y4="20"/>
+                <line x1="15" y1="20" x2="21" y4="20"/>
+              </svg>
+            </div>
           </div>
           <h1 className="font-display text-2xl font-bold text-white mb-4">Leaderboard</h1>
           <p className="text-white/60 text-lg mb-8">
@@ -71,7 +81,7 @@ export function LeaderboardPage() {
     );
   }
 
-  // Jika loading atau error
+  // Jika loading
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
