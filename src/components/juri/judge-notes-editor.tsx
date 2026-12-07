@@ -9,15 +9,17 @@ import { getErrorMessage } from "@/lib/errors";
 interface JudgeNotesEditorProps {
   submissionId: string;
   feedback: string | null;
+  round?: "PENYISIHAN" | "FINAL";
   title?: string;
 }
 
 export function JudgeNotesEditor({
   submissionId,
   feedback,
+  round,
   title = "Notes For The Team",
 }: JudgeNotesEditorProps) {
-  const updateFeedback = useUpdateJudgeFeedback(submissionId);
+  const updateFeedback = useUpdateJudgeFeedback(submissionId, round);
   const [notes, setNotes] = useState(() => feedback ?? "");
   const [isEditing, setIsEditing] = useState(false);
 

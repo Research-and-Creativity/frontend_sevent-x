@@ -1,6 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import type { JudgeSubmissionScore } from "@/hooks/use-juri";
+import { useUpdateJudgeNotes } from "@/hooks/use-juri";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/errors";
 
 type Criteria = Array<{
   id: string;
@@ -15,6 +20,9 @@ interface ScoreSummaryProps {
   scores: JudgeSubmissionScore[];
   totalLabel?: string;
   emptyText?: string;
+  /** Isi untuk mengaktifkan editor catatan per kriteria. */
+  submissionId?: string;
+  round?: "PENYISIHAN" | "FINAL";
 }
 
 /**
@@ -26,7 +34,13 @@ export function ScoreSummary({
   scores,
   totalLabel = "Your Score",
   emptyText = "Belum ada nilai yang tersimpan untuk karya ini.",
+  submissionId,
+  round,
 }: ScoreSummaryProps) {
+  const updateNotes = useUpdateJudgeNotes(submissionId ?? "", round);
+  const [isEditingNotes, setIsEditingNotes] = useState(false);
+  const [criteriaNotes, setCriteriaNotes] = useState<Record<string, string>>({});
+
   if (scores.length === 0) {
     return <p className="text-sm text-white/60">{emptyText}</p>;
   }
@@ -40,8 +54,72 @@ export function ScoreSummary({
     return acc + (s.score / maxScore) * weight;
   }, 0);
 
+  const startEditingNotes = () => {
+    setCriteriaNotes(
+      Object.fromEntries(scores.map((score) => [score.criteriaId, score.note ?? ""]))
+    );
+    setIsEditingNotes(true);
+  };
+
+  const cancelEditingNotes = () => {
+    setCriteriaNotes(
+      Object.fromEntries(scores.map((score) => [score.criteriaId, score.note ?? ""]))
+    );
+    setIsEditingNotes(false);
+  };
+
+  const saveNotes = async () => {
+    try {
+      await updateNotes.mutateAsync({
+        criteriaNotes: scores.map((score) => ({
+          criteriaId: score.criteriaId,
+          note: (criteriaNotes[score.criteriaId] ?? score.note ?? "").trim(),
+        })),
+      });
+      setIsEditingNotes(false);
+      toast.success("Catatan kriteria berhasil diperbarui.");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Gagal memperbarui catatan kriteria."));
+    }
+  };
+
   return (
     <div className="w-full mb-6">
+      {submissionId && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-white/50">
+            Catatan per kriteria bisa diubah tanpa mengubah nilai.
+          </p>
+          {isEditingNotes ? (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={cancelEditingNotes}
+                disabled={updateNotes.isPending}
+                className="cursor-pointer rounded-full border border-white/15 px-5 py-2 text-xs font-semibold text-white/70 transition-colors hover:text-white disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={saveNotes}
+                disabled={updateNotes.isPending}
+                className="cursor-pointer rounded-full bg-white px-6 py-2 text-xs font-bold text-[#3B5BFF] transition-colors hover:bg-white/90 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {updateNotes.isPending ? "Menyimpan..." : "Simpan Catatan"}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={startEditingNotes}
+              className="cursor-pointer rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 text-xs font-semibold text-white/80 transition-colors hover:border-white/30 hover:text-white"
+            >
+              Edit Catatan Kriteria
+            </button>
+          )}
+        </div>
+      )}
       <div className="lg:overflow-x-auto lg:rounded-xl lg:border lg:border-white/10 lg:bg-white/[0.015]">
         <table className="block w-full text-sm text-left text-text-secondary lg:table">
           <thead className="hidden text-xs text-white uppercase bg-white/[0.04] border-b border-white/10 lg:table-header-group">
@@ -77,7 +155,23 @@ export function ScoreSummary({
                   </td>
                   <td className="block py-0.5 text-white/80 text-xs sm:text-sm lg:table-cell lg:px-5 lg:py-4">
                     <span className="text-xs text-white/50 block mb-0.5 lg:hidden">Catatan</span>
-                    {noteVal ? (
+                    {isEditingNotes ? (
+                      <Textarea
+                        rows={2}
+                        maxLength={2000}
+                        aria-label={`Catatan untuk ${c.name}`}
+                        placeholder={scoreObj ? "Tulis catatan..." : "Belum ada nilai"}
+                        value={criteriaNotes[c.id] ?? scoreObj?.note ?? ""}
+                        onChange={(e) =>
+                          setCriteriaNotes((prev) => ({
+                            ...prev,
+                            [c.id]: e.target.value,
+                          }))
+                        }
+                        disabled={!scoreObj || updateNotes.isPending}
+                        className="min-h-20 rounded-xl px-3 py-2 bg-white/[0.03] border border-white/20 text-white text-xs placeholder:text-white/30 focus-visible:border-[#7D8CFF]/70 focus-visible:ring-0 resize-none disabled:opacity-60"
+                      />
+                    ) : noteVal ? (
                       <span className="whitespace-pre-line text-white/90">
                         {noteVal}
                       </span>
