@@ -59,10 +59,10 @@ export function LeaderboardPage() {
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                 <line x1="7" y1="6" x2="17" y2="6"/>
                 <line x1="7" y1="12" x2="17" y2="12"/>
-                <line x1="3" y1="4" x2="9" y4="4"/>
-                <line x1="15" y1="4" x2="21" y4="4"/>
-                <line x1="3" y1="20" x2="9" y4="20"/>
-                <line x1="15" y1="20" x2="21" y4="20"/>
+                <line x1="3" y1="4" x2="9" y2="4"/>
+                <line x1="15" y1="4" x2="21" y2="4"/>
+                <line x1="3" y1="20" x2="9" y2="20"/>
+                <line x1="15" y1="20" x2="21" y2="20"/>
               </svg>
             </div>
           </div>
@@ -108,7 +108,7 @@ export function LeaderboardPage() {
         </a>
       </div>
 
-      <table className="w-full bg-white/[0.02] rounded-xl overflow-hidden">
+      <table className="w-full bg-white/2 rounded-xl overflow-hidden">
         <thead>
           <tr className="text-white text-sm border-b border-white/10">
             <th className="p-4">#</th>
@@ -121,7 +121,7 @@ export function LeaderboardPage() {
         </thead>
         <tbody>
           {data.rankings.map((r, index) => {
-            // Type assertions supaya TS tidak error pada property apa saja
+            // Type assertions supaya TS tidak error
             const rank: number = r.rank;
             const teamName: string = r.teamName;
             const teamCode: string = r.teamCode || "";
@@ -134,7 +134,7 @@ export function LeaderboardPage() {
             return (
               <tr
                 key={r.teamId}
-                className="border-b border-white/10 hover:bg-white/[0.02] transition-colors"
+                className="border-b border-white/10 hover:bg-white/2 transition-colors"
               >
                 <td className="p-4 text-medium font-sans">{rank}</td>
                 <td className="p-4">{teamName}</td>
