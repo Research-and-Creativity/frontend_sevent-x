@@ -225,13 +225,16 @@ export function useSubmitJudgeRecommendation(submissionId: string) {
 }
 
 // Hook 5: Perbarui catatan tim saja tanpa membuka nilai (PATCH /api/judge/submissions/:id/feedback)
-export function useUpdateJudgeFeedback(submissionId: string) {
+export function useUpdateJudgeFeedback(
+  submissionId: string,
+  round?: "PENYISIHAN" | "FINAL"
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (feedback: string) => {
       const res = await apiClient.patch(
         `/api/judge/submissions/${submissionId}/feedback`,
-        { feedback }
+        { feedback, round }
       );
       return (res.data?.data || res.data) as {
         id: string;
@@ -239,6 +242,34 @@ export function useUpdateJudgeFeedback(submissionId: string) {
         recommendation: JudgeRecommendation | null;
         updatedAt: string;
       };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["judgeSubmissionDetail"],
+      });
+    },
+  });
+}
+
+export interface UpdateJudgeNotesPayload {
+  feedback?: string;
+  criteriaNotes?: Array<{ criteriaId: string; note: string }>;
+}
+
+// Hook 6: Perbarui catatan tim dan/atau catatan per kriteria tanpa membuka nilai
+// (PATCH /api/judge/submissions/:id/notes)
+export function useUpdateJudgeNotes(
+  submissionId: string,
+  round?: "PENYISIHAN" | "FINAL"
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: UpdateJudgeNotesPayload) => {
+      const res = await apiClient.patch(
+        `/api/judge/submissions/${submissionId}/notes`,
+        { ...payload, round }
+      );
+      return res.data?.data || res.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({

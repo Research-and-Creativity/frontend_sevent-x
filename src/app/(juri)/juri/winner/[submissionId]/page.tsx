@@ -138,11 +138,17 @@ export default function WinnerDetailPage() {
 
       {isPreliminaryOpen && (
         <div className={`${glass} p-6 lg:p-8`}>
-          <ScoreSummary criteriaList={criteriaList} scores={existingScores} />
+          <ScoreSummary
+            criteriaList={criteriaList}
+            scores={existingScores}
+            submissionId={submissionId}
+            round="PENYISIHAN"
+          />
 
           <JudgeNotesEditor
             submissionId={submissionId}
             feedback={data?.evaluation?.feedback ?? null}
+            round="PENYISIHAN"
           />
         </div>
       )}

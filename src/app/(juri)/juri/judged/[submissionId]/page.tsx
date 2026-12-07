@@ -139,11 +139,17 @@ export default function JudgedDetailPage() {
           </h2>
         </div>
 
-        <ScoreSummary criteriaList={criteriaList} scores={existingScores} />
+        <ScoreSummary
+          criteriaList={criteriaList}
+          scores={existingScores}
+          submissionId={params.submissionId}
+          round={data?.round}
+        />
 
         <JudgeNotesEditor
           submissionId={params.submissionId}
           feedback={data?.evaluation?.feedback ?? null}
+          round={data?.round}
         />
       </div>
 
