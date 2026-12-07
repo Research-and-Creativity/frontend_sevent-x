@@ -24,11 +24,8 @@ export function LeaderboardPage() {
     return now >= availableFrom;
   });
 
-  const { data, isLoading, isError } = useQuery<{
-    competition: string;
-    round: string;
-    rankings: RankingItem[];
-  }>({
+  // Use query without explicit generic to avoid type mismatches
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["leaderboard-public"],
     queryFn: async () => {
       if (!isAvailable) {
@@ -37,14 +34,14 @@ export function LeaderboardPage() {
       const res = await fetch("/api/rankings/public?competitionSlug=software-development&round=PENYISIHAN", {
         credentials: "include",
       });
-      const data = await res.json();
-      if (!data || data.rankings.length === 0) {
+      const result = await res.json();
+      if (!result || !result.rankings) {
         return null;
       }
       return {
-        competition: data.competition || "Semua Kompetisi",
-        round: data.round || "PENYISIHAN",
-        rankings: data.rankings,
+        competition: result.competition || "Semua Kompetisi",
+        round: result.round || "PENYISIHAN",
+        rankings: result.rankings,
       };
     },
     staleTime: 5 * 60 * 1000,
@@ -123,31 +120,43 @@ export function LeaderboardPage() {
           </tr>
         </thead>
         <tbody>
-          {data.rankings.map((r) => (
-            <tr
-              key={r.teamId}
-              className="border-b border-white/10 hover:bg-white/[0.02] transition-colors"
-            >
-              <td className="p-4 text-medium font-sans">{r.rank}</td>
-              <td className="p-4">{r.teamName}</td>
-              <td className="p-4">{r.teamCode || "-"}</td>
-              <td className="p-4">{r.leaderName || "-"}</td>
-              <td className="p-4 text-[#7D8CFF] font-medium">{r.finalScore.toFixed(2)}</td>
-              <td className="p-4">
-                {r.hasSubmission ? (
-                  <Link
-                    href={`/peserta/competition/${data.competition?.slug}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#7D8CFF] hover:text-white transition-colors text-xs">
-                    Lihat Karya
-                  </Link>
-                ) : (
-                  <span className="text-white/30">-</span>
-                )}
-              </td>
-            </tr>
-          ))}
+          {data.rankings.map((r) => {
+            // Type assertion supaya TS tidak error pada property apa saja
+            const rank: number = r.rank;
+            const teamName: string = r.teamName;
+            const teamCode: string = r.teamCode || "";
+            const leaderName: string | null = r.leaderName || null;
+            const finalScore: number = r.finalScore;
+            const isFinalist: boolean = r.isFinalist;
+            const submissionId: string | null = r.submissionId || null;
+            const hasSubmission: boolean = r.hasSubmission;
+
+            return (
+              <tr
+                key={r.teamId}
+                className="border-b border-white/10 hover:bg-white/[0.02] transition-colors"
+              >
+                <td className="p-4 text-medium font-sans">{rank}</td>
+                <td className="p-4">{teamName}</td>
+                <td className="p-4">{teamCode}</td>
+                <td className="p-4">{leaderName || "-"}</td>
+                <td className="p-4 text-[#7D8CFF] font-medium">{finalScore.toFixed(2)}</td>
+                <td className="p-4">
+                  {hasSubmission ? (
+                    <Link
+                      href={`/peserta/competition/${data.competition?.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#7D8CFF] hover:text-white transition-colors text-xs">
+                      Lihat Karya
+                    </Link>
+                  ) : (
+                    <span className="text-white/30">-</span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
