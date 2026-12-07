@@ -120,8 +120,8 @@ export function LeaderboardPage() {
           </tr>
         </thead>
         <tbody>
-          {data.rankings.map((r) => {
-            // Type assertion supaya TS tidak error pada property apa saja
+          {data.rankings.map((r, index) => {
+            // Type assertions supaya TS tidak error pada property apa saja
             const rank: number = r.rank;
             const teamName: string = r.teamName;
             const teamCode: string = r.teamCode || "";

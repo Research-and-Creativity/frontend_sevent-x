@@ -100,7 +100,7 @@ function SidebarContent({
               onClick={onNavigate}
               className={`cursor-pointer flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${pathname?.startsWith("/peserta/leaderboard") ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.25)]" : "text-white/60 hover:text-white hover:bg-white/5"}` }
             >
-              <i18n-icon name="Trophy" className="w-5 h-5" />
+              <Trophy className="w-5 h-5" />
               <span className="flex-1">Leaderboard</span>
             </Link>
           )}
