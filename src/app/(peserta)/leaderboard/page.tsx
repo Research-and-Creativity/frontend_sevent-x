@@ -3,9 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { Table, TableHeader, TableRow, TableCell } from "@/components/shared/table";
-import { useAnnouncementNotifications } from "@/hooks/use-peserta";
-import { formatSubmitWib } from "@/lib/juri-submission";
 
 interface RankingItem {
   rank: number;
@@ -104,41 +101,45 @@ export function LeaderboardPage() {
         </a>
       </div>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableCell className="text-sm">#</TableCell>
-            <TableCell className="text-sm">Tim</TableCell>
-            <TableCell className="text-sm">Kode</TableCell>
-            <TableCell className="text-sm">Leader</TableCell>
-            <TableCell className="text-sm text-[#7D8CFF]">Skor Akhir</TableCell>
-            <TableCell className="text-sm">Karya</TableCell>
-          </TableRow>
-        </TableHeader>
-        {data.rankings.map((r) => (
-          <TableRow key={r.teamId} className="border-b border-white/10 hover:bg-white/[0.02]">
-            <TableCell className="text-sm font-medium">{r.rank}</TableCell>
-            <TableCell className="text-sm">{r.teamName}</TableCell>
-            <TableCell className="text-sm">{r.teamCode || "-"}</TableCell>
-            <TableCell className="text-sm">{r.leaderName || "-"}</TableCell>
-            <TableCell className="text-sm text-[#7D8CFF] font-medium">{r.finalScore.toFixed(2)}</TableCell>
-            <TableCell className="text-sm">
-              {r.hasSubmission ? (
-                <Link
-                  href={`/peserta/competition/${data.competition?.slug}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#7D8CFF] hover:text-white transition-colors text-xs"
-                >
-                  Lihat Karya
-                </Link>
-              ) : (
-                "<span className='text-white/30'>-</span>"
-              )}
-            </TableCell>
-          </TableRow>
-        ))}
-      </Table>
+      <table className="w-full bg-white/[0.02] rounded-xl overflow-hidden">
+        <thead>
+          <tr className="text-white text-sm border-b border-white/10">
+            <th className="p-4">#</th>
+            <th className="p-4">Tim</th>
+            <th className="p-4">Kode</th>
+            <th className="p-4">Leader</th>
+            <th className="p-4 text-[#7D8CFF]">Skor Akhir</th>
+            <th className="p-4">Karya</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.rankings.map((r) => (
+            <tr
+              key={r.teamId}
+              className="border-b border-white/10 hover:bg-white/[0.02] transition-colors"
+            >
+              <td className="p-4 text-medium font-sans">{r.rank}</td>
+              <td className="p-4">{r.teamName}</td>
+              <td className="p-4">{r.teamCode || "-"}</td>
+              <td className="p-4">{r.leaderName || "-"}</td>
+              <td className="p-4 text-[#7D8CFF] font-medium">{r.finalScore.toFixed(2)}</td>
+              <td className="p-4">
+                {r.hasSubmission ? (
+                  <Link
+                    href={`/peserta/competition/${data.competition?.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#7D8CFF] hover:text-white transition-colors text-xs">
+                    Lihat Karya
+                  </Link>
+                ) : (
+                  <span className="text-white/30">-</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
