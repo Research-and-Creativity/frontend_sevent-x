@@ -14,7 +14,8 @@ interface RankingItem {
   isFinalist: boolean;
   submissionId: string | null;
   competition: string;
-  hasSubmission: boolean;
+  // hasSubmission opsional, fallback ke submissionId
+  hasSubmission?: boolean;
 }
 
 export function LeaderboardPage() {
@@ -122,15 +123,15 @@ export function LeaderboardPage() {
         </thead>
         <tbody>
           {data.rankings.map((r: RankingItem, index: number) => {
-            // Type assertions supaya TS tidak error
             const rank: number = r.rank;
             const teamName: string = r.teamName;
             const teamCode: string = r.teamCode || "";
             const leaderName: string | null = r.leaderName || null;
             const finalScore: number = r.finalScore;
-            const isFinalist: boolean = r.isFinalist;
+            const isFinalist: boolean = Boolean(r.isFinalist);
             const submissionId: string | null = r.submissionId || null;
-            const hasSubmission: boolean = r.hasSubmission;
+            // Fallback: kalau backend tidak kirim hasSubmission, pakai submissionId
+            const hasSubmission: boolean = r.hasSubmission ?? Boolean(submissionId);
 
             return (
               <tr
@@ -138,14 +139,28 @@ export function LeaderboardPage() {
                 className="border-b border-white/10 hover:bg-white/2 transition-colors"
               >
                 <td className="p-4 text-medium font-sans">{rank}</td>
-                <td className="p-4">{teamName}</td>
+                <td className="p-4">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span>{teamName}</span>
+                    {/* Badge Finalis / Tidak Lolos berdasarkan isFinalist */}
+                    <span
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        isFinalist
+                          ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                          : "bg-white/10 text-white/50 border border-white/20"
+                      }`}
+                    >
+                      {isFinalist ? "Finalis" : "Tidak Lolos"}
+                    </span>
+                  </div>
+                </td>
                 <td className="p-4">{teamCode}</td>
                 <td className="p-4">{leaderName || "-"}</td>
                 <td className="p-4 text-[#7D8CFF] font-medium">{finalScore.toFixed(2)}</td>
                 <td className="p-4">
                   {hasSubmission ? (
                     <Link
-                      href={`/peserta/competition/${data.competition?.slug}`}
+                      href="/peserta/competition/software-development"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-[#7D8CFF] hover:text-white transition-colors text-xs">
