@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 
 interface RankingItem {
   rank: number;
+  teamId: string;
   teamName: string;
   teamCode: string;
   leaderName: string | null;
