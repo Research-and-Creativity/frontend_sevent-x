@@ -47,6 +47,7 @@ export default function JudgedDetailPage() {
         r.teamId === submission?.team?.id
     );
   }, [rankingsData, params.submissionId, submission]);
+  const resultsPublished = rankingsData?.resultsPublished ?? false;
 
   if (isLoading) {
     return (
@@ -159,7 +160,11 @@ export default function JudgedDetailPage() {
           {data?.round === "FINAL" ? "Rata-rata Nilai Final Juri" : "Judgement Final & Rata-rata Nilai"}
         </h2>
 
-        {ranking ? (
+        {!resultsPublished ? (
+          <p className="text-sm text-white/60">
+            Hasil penilaian belum dipublikasikan panitia.
+          </p>
+        ) : ranking ? (
           <JudgeBreakdownPanel
             finalScore={ranking.finalScore}
             isFullyScored={ranking.isFullyScored}

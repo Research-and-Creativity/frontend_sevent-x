@@ -141,6 +141,8 @@ export interface JudgeRankingsResponse {
   };
   round: string | null;
   isCalculated: boolean;
+  /** Apakah hasil babak aktif sudah dipublikasikan panitia. */
+  resultsPublished: boolean;
   expectedJudgeCount?: number;
   rankings: JudgeRankingItem[];
 }

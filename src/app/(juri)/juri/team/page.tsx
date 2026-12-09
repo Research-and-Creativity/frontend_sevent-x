@@ -34,6 +34,7 @@ export default function JuriTeamDirectoryPage() {
   );
 
   const rankings = data?.rankings ?? [];
+  const resultsPublished = data?.resultsPublished ?? false;
   // Finalis ditentukan panitia lewat perhitungan otomatis; null = belum dihitung.
   const finalists = rankings.filter((r) => r.isFinalist === true);
 
@@ -148,7 +149,7 @@ export default function JuriTeamDirectoryPage() {
                       <td className="flex items-center justify-between gap-3 py-0.5 lg:table-cell lg:px-4 lg:py-4 lg:text-center lg:whitespace-nowrap">
                         <span className="text-xs text-white/50 shrink-0 lg:hidden">Rank</span>
                         <span className={`text-sm tabular-nums ${rankTextClass}`}>
-                          #{participant.rank}
+                          {resultsPublished ? `#${participant.rank}` : "-"}
                         </span>
                       </td>
                       <td className="flex items-start justify-between gap-3 py-0.5 font-medium text-white lg:table-cell lg:px-6 lg:py-4 lg:whitespace-nowrap">
@@ -175,11 +176,12 @@ export default function JuriTeamDirectoryPage() {
                         <span className="font-sans text-xs font-normal text-white/50 shrink-0 lg:hidden">Final Score</span>
                         <div className="text-right">
                           <span>
-                            {typeof participant.finalScore === "number"
+                            {resultsPublished &&
+                            typeof participant.finalScore === "number"
                               ? participant.finalScore.toFixed(2)
                               : "-"}
                           </span>
-                          {participant.isFullyScored === false && (
+                          {resultsPublished && participant.isFullyScored === false && (
                             <span className="block font-sans font-normal text-xs text-white/50 mt-0.5">
                               Belum lengkap ({participant.judgeBreakdown?.length ?? 0}
                               {data?.expectedJudgeCount ? `/${data.expectedJudgeCount}` : ""} juri)

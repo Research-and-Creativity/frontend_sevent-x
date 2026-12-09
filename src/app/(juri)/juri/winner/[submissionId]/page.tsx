@@ -48,6 +48,7 @@ export default function WinnerDetailPage() {
   const criteriaList = data?.criteriaList ?? [];
   const existingScores = data?.existingScores ?? [];
   const teamName = submission?.team?.teamName ?? "-";
+  const resultsPublished = rankingData?.resultsPublished ?? false;
 
   // Baris ranking untuk tim ini (dikirim endpoint ranking, bukan dari daftar).
   const ranking =
@@ -100,7 +101,7 @@ export default function WinnerDetailPage() {
       <div className={`${glass} px-6 py-5 lg:px-8 lg:py-6`}>
         <h1 className="relative font-display text-3xl lg:text-4xl font-bold tracking-tight text-white break-words flex flex-wrap items-center gap-3">
           <span>{competitionName(submission)}</span>
-          {ranking && (
+          {ranking && resultsPublished && (
             <span className="text-[#7D8CFF] text-2xl lg:text-3xl font-semibold">({podiumLabel(ranking.rank)})</span>
           )}
         </h1>
@@ -172,7 +173,11 @@ export default function WinnerDetailPage() {
 
       {isFinalOpen && (
         <div className={`${glass} p-6 lg:p-8`}>
-          {ranking ? (
+          {!resultsPublished ? (
+            <p className="text-sm text-white/60">
+              Hasil final belum dipublikasikan panitia.
+            </p>
+          ) : ranking ? (
             <JudgeBreakdownPanel
               finalScore={ranking.finalScore}
               isFullyScored={ranking.isFullyScored}

@@ -55,6 +55,7 @@ export default function FinalistDetailPage() {
   const ranking =
     rankingData?.rankings.find((r) => r.submissionId === submissionId) ??
     rankingData?.rankings.find((r) => r.teamId === submission?.teamId);
+  const resultsPublished = rankingData?.resultsPublished ?? false;
 
   if (isLoading) {
     return (
@@ -180,7 +181,11 @@ export default function FinalistDetailPage() {
           })()}
         </div>
 
-        {ranking ? (
+        {!resultsPublished ? (
+          <p className="text-sm text-white/60">
+            Hasil final belum dipublikasikan panitia.
+          </p>
+        ) : ranking ? (
           <JudgeBreakdownPanel
             finalScore={ranking.finalScore}
             isFullyScored={ranking.isFullyScored}

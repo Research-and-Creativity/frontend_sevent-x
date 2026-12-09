@@ -45,6 +45,7 @@ export function SubmissionList({ scope, title, subtitle, basePath }: SubmissionL
   const { data: rankingsData } = useJudgeRankings();
   const rankings = useMemo(() => rankingsData?.rankings ?? [], [rankingsData?.rankings]);
   const expectedJudgeCount = rankingsData?.expectedJudgeCount;
+  const resultsPublished = rankingsData?.resultsPublished ?? false;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [showFilters, setShowFilters] = useState(false);
@@ -71,10 +72,12 @@ export function SubmissionList({ scope, title, subtitle, basePath }: SubmissionL
           (r) => r.submissionId === s.id || r.teamId === s.team?.id
         );
         const myScore = s.evaluationStatus?.totalScore ?? 0;
-        const avgScore = rankingItem ? rankingItem.finalScore : myScore;
-        const judgeCount =
-          rankingItem?.judgeBreakdown?.length ??
-          (s.evaluationStatus?.isEvaluated ? 1 : 0);
+        const avgScore =
+          resultsPublished && rankingItem ? rankingItem.finalScore : myScore;
+        const judgeCount = resultsPublished
+          ? rankingItem?.judgeBreakdown?.length ??
+            (s.evaluationStatus?.isEvaluated ? 1 : 0)
+          : 0;
 
         return {
           sub: s,
@@ -85,7 +88,9 @@ export function SubmissionList({ scope, title, subtitle, basePath }: SubmissionL
           score: myScore,
           averageScore: avgScore,
           judgeCount,
-          isFullyScored: rankingItem?.isFullyScored ?? false,
+          isFullyScored: resultsPublished
+            ? rankingItem?.isFullyScored ?? false
+            : false,
         };
       })
       .filter((row) => {
@@ -122,7 +127,7 @@ export function SubmissionList({ scope, title, subtitle, basePath }: SubmissionL
         if (sortOption === "oldest") return da - db;
         return 0;
       });
-  }, [scoped, searchQuery, statusFilter, sortOption, rankings]);
+  }, [scoped, searchQuery, statusFilter, sortOption, rankings, resultsPublished]);
 
   const totalItems = filtered.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
@@ -251,7 +256,9 @@ export function SubmissionList({ scope, title, subtitle, basePath }: SubmissionL
                     <th scope="col" className="px-6 py-3 text-center whitespace-nowrap">
                       <span className="block">Final Score</span>
                       <span className="mt-0.5 block text-[10px] font-normal normal-case tracking-normal text-white/50">
-                        Rata-rata semua juri
+                        {resultsPublished
+                          ? "Rata-rata semua juri"
+                          : "Belum dipublikasikan"}
                       </span>
                     </th>
                   </>
@@ -332,19 +339,25 @@ export function SubmissionList({ scope, title, subtitle, basePath }: SubmissionL
                         <td className="flex items-start justify-between gap-3 py-0.5 lg:table-cell lg:px-6 lg:py-4 lg:text-center lg:whitespace-nowrap">
                           <span className="text-xs text-white/50 shrink-0 lg:hidden">Final Score</span>
                           <div className="text-right lg:text-center">
-                            <span className="font-bold text-[#7D8CFF] tabular-nums text-sm">
-                              {row.averageScore.toFixed(2)}
-                            </span>
-                            <span
-                              className={`block text-[11px] mt-0.5 ${
-                                row.isFullyScored ? "text-emerald-400" : "text-white/50"
-                              }`}
-                            >
-                              {expectedJudgeCount
-                                ? `${row.judgeCount}/${expectedJudgeCount} juri`
-                                : `${row.judgeCount} juri`}{" "}
-                              ({row.isFullyScored ? "Lengkap" : "Belum lengkap"})
-                            </span>
+                            {resultsPublished ? (
+                              <>
+                                <span className="font-bold text-[#7D8CFF] tabular-nums text-sm">
+                                  {row.averageScore.toFixed(2)}
+                                </span>
+                                <span
+                                  className={`block text-[11px] mt-0.5 ${
+                                    row.isFullyScored ? "text-emerald-400" : "text-white/50"
+                                  }`}
+                                >
+                                  {expectedJudgeCount
+                                    ? `${row.judgeCount}/${expectedJudgeCount} juri`
+                                    : `${row.judgeCount} juri`}{" "}
+                                  ({row.isFullyScored ? "Lengkap" : "Belum lengkap"})
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-xs text-white/40">-</span>
+                            )}
                           </div>
                         </td>
                       </>
