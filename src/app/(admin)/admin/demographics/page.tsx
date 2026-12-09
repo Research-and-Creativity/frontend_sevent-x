@@ -670,17 +670,17 @@ export default function AdminDemographicsPage() {
 
   {/* Filter Submit */}
   <label className="flex items-center gap-2" onClick={() => setSubmittedFilter(!submittedFilter)}>
-    <span className="text-white/70">Sudah Submit</span>
+    <span className={`text-${submittedFilter !== undefined ? "white" : "white/70"}`}>Sudah Submit</span>
   </label>
 
   {/* Filter Finalis */}
   <label className="flex items-center gap-2" onClick={() => setFinalisFilter(!finalisFilter)}>
-    <span className="text-white/70">Finalis</span>
+    <span className={`text-${finalisFilter !== undefined ? "white" : "white/70"}`}>Finalis</span>
   </label>
 
   {/* Filter Pemenang */}
   <label className="flex items-center gap-2" onClick={() => setMenangFilter(!menangFilter)}>
-    <span className="text-white/70">Pemenang (1-3)</span>
+    <span className={`text-${menangFilter !== undefined ? "white" : "white/70"}`}>Pemenang (1-3)</span>
   </label>
 
             {/* Province Filter */}
