@@ -282,6 +282,46 @@ export default function AdminDemographicsPage() {
             </button>
           </div>
         </div>
+
+        {/* Filter Status - selalu tampil di semua tab */}
+        <div className="mt-4 pt-4 border-t border-white/10 flex flex-wrap items-center gap-2">
+          <span className="flex items-center gap-1.5 text-white/40 text-xs font-medium mr-1">
+            <Filter className="w-3.5 h-3.5" /> Filter Status:
+          </span>
+          <button
+            type="button"
+            onClick={() => setSubmittedFilter(submittedFilter ? undefined : true)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+              submittedFilter
+                ? "bg-white text-black border-white"
+                : "bg-white/5 text-white/70 border-white/10 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            Sudah Submit
+          </button>
+          <button
+            type="button"
+            onClick={() => setFinalisFilter(finalisFilter ? undefined : true)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+              finalisFilter
+                ? "bg-white text-black border-white"
+                : "bg-white/5 text-white/70 border-white/10 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            Finalis
+          </button>
+          <button
+            type="button"
+            onClick={() => setMenangFilter(menangFilter ? undefined : true)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+              menangFilter
+                ? "bg-white text-black border-white"
+                : "bg-white/5 text-white/70 border-white/10 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            Pemenang (1-3)
+          </button>
+        </div>
       </div>
 
       {/* Top 4 KPI Metrics */}
@@ -667,22 +707,6 @@ export default function AdminDemographicsPage() {
               </select>
             )}
 
-
-  {/* Filter Submit */}
-  <label className="flex items-center gap-2" onClick={() => setSubmittedFilter(!submittedFilter)}>
-    <span className={`text-${submittedFilter !== undefined ? "white" : "white/70"}`}>Sudah Submit</span>
-  </label>
-
-  {/* Filter Finalis */}
-  <label className="flex items-center gap-2" onClick={() => setFinalisFilter(!finalisFilter)}>
-    <span className={`text-${finalisFilter !== undefined ? "white" : "white/70"}`}>Finalis</span>
-  </label>
-
-  {/* Filter Pemenang */}
-  <label className="flex items-center gap-2" onClick={() => setMenangFilter(!menangFilter)}>
-    <span className={`text-${menangFilter !== undefined ? "white" : "white/70"}`}>Pemenang (1-3)</span>
-  </label>
-
             {/* Province Filter */}
             <select
               value={provinceFilter}
@@ -705,6 +729,9 @@ export default function AdminDemographicsPage() {
               competitionFilter !== "ALL" ||
               statusFilter !== "ALL" ||
               provinceFilter !== "ALL" ||
+              submittedFilter !== undefined ||
+              finalisFilter !== undefined ||
+              menangFilter !== undefined ||
               searchQuery) && (
               <button
                 type="button"
@@ -713,6 +740,9 @@ export default function AdminDemographicsPage() {
                   setCompetitionFilter("ALL");
                   setStatusFilter("ALL");
                   setProvinceFilter("ALL");
+                  setSubmittedFilter(undefined);
+                  setFinalisFilter(undefined);
+                  setMenangFilter(undefined);
                   setSearchQuery("");
                 }}
                 className="text-xs text-white/40 hover:text-white underline ml-auto"
