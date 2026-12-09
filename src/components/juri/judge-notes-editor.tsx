@@ -24,6 +24,10 @@ export function JudgeNotesEditor({
   const [isEditing, setIsEditing] = useState(false);
 
   const handleSave = async () => {
+    if (round === "FINAL" && !notes.trim()) {
+      toast.error("Catatan/komentar wajib diisi untuk babak FINAL.");
+      return;
+    }
     try {
       const updated = await updateFeedback.mutateAsync(notes.trim());
       setNotes(updated.feedback ?? "");
@@ -62,6 +66,7 @@ export function JudgeNotesEditor({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Notes"
+            required={round === "FINAL"}
             disabled={updateFeedback.isPending}
             className="min-h-32 rounded-2xl px-6 py-4 bg-white/[0.03] border border-white/30 backdrop-blur-md text-white placeholder:text-white/40 focus-visible:border-[#7D8CFF]/70 focus-visible:ring-0 resize-none disabled:opacity-60"
           />

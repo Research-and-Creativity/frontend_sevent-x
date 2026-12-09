@@ -105,6 +105,16 @@ function ScoringForm({
     [criteriaList, scores]
   );
 
+  const missingCriteriaNotes = useMemo(
+    () =>
+      criteriaList.filter(
+        (c) => !(criteriaNotes[c.id] ?? "").trim()
+      ),
+    [criteriaList, criteriaNotes]
+  );
+
+  const requiresFinalNotes = round === "FINAL";
+
   const weightedTotal = useMemo(() => {
     let total = 0;
     for (const c of criteriaList) {
@@ -133,7 +143,11 @@ function ScoringForm({
     criteriaList.length > 0 &&
     rubric.isValid &&
     missing.length === 0 &&
-    outOfRange.length === 0;
+    outOfRange.length === 0 &&
+    (
+      !requiresFinalNotes ||
+      (notes.trim().length > 0 && missingCriteriaNotes.length === 0)
+    );
 
   const handleConfirmSubmit = async () => {
     if (!canSubmit) return;
@@ -249,12 +263,18 @@ function ScoringForm({
                           />
                           <Textarea
                             rows={2}
+                            maxLength={2000}
+                            required={requiresFinalNotes}
                             disabled={isLocked || submitScore.isPending}
                             value={criteriaNotes[c.id] ?? ""}
                             onChange={(e) =>
                               setCriteriaNotes((prev) => ({ ...prev, [c.id]: e.target.value }))
                             }
-                            placeholder={`Catatan untuk kriteria "${c.name}" (opsional)`}
+                            placeholder={
+                              requiresFinalNotes
+                                ? `Catatan untuk kriteria "${c.name}" (wajib diisi di FINAL)`
+                                : `Catatan untuk kriteria "${c.name}" (opsional)`
+                            }
                             className="w-full text-xs rounded-xl px-4 py-2.5 bg-white/[0.03] border border-white/20 text-white placeholder:text-white/40 focus-visible:border-[#7D8CFF]/70 focus-visible:ring-0 resize-none disabled:opacity-60 transition-colors min-h-[58px]"
                           />
                           {invalid && (
@@ -281,7 +301,9 @@ function ScoringForm({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <label htmlFor="notes" className="block text-sm text-white/60">
               Notes for the Team{" "}
-              <span className="text-xs text-white/40 font-normal">(Opsional)</span>
+              <span className="text-xs text-white/40 font-normal">
+                {requiresFinalNotes ? "(Wajib diisi di FINAL)" : "(Opsional)"}
+              </span>
             </label>
             {isLocked && !isEditingNotes && (
               <button
@@ -297,6 +319,7 @@ function ScoringForm({
             id="notes"
             rows={4}
             maxLength={2000}
+            required={requiresFinalNotes}
             disabled={
               (isLocked && !isEditingNotes) ||
               submitScore.isPending ||
@@ -339,6 +362,16 @@ function ScoringForm({
             {missing.length > 0 && criteriaList.length > 0 && (
               <p className="relative mt-4 text-xs text-white/60">
                 <span className="text-[#7D8CFF] font-bold">*</span> Harap isi semua nilai kriteria yang bertanda bintang ({missing.length} kriteria belum diisi) sebelum mengirim penilaian.
+              </p>
+            )}
+            {requiresFinalNotes && criteriaList.length > 0 && missingCriteriaNotes.length > 0 && (
+              <p className="relative mt-2 text-xs text-rose-300">
+                Catatan per kriteria wajib diisi untuk FINAL ({missingCriteriaNotes.length} kriteria belum ada catatan).
+              </p>
+            )}
+            {requiresFinalNotes && notes.trim().length === 0 && (
+              <p className="relative mt-2 text-xs text-rose-300">
+                Catatan umum untuk tim wajib diisi untuk FINAL.
               </p>
             )}
             <div className="relative mt-6 flex justify-end">

@@ -16,7 +16,10 @@ import type {
   Submission,
   TeamAnnouncementEvaluation,
 } from "@/types/api";
-import { AnnouncementScoringTable } from "@/components/peserta/announcement-scoring-table";
+import {
+  RoundScoringTabs,
+  type ScoringRound,
+} from "@/components/peserta/round-scoring-tabs";
 import { getTeamMemberLimits } from "@/lib/team-member-limits";
 import {
   useCompetition,
@@ -66,22 +69,25 @@ const PROPOSAL_TEMPLATE_URLS: Record<string, string> = {
 };
 
 function buildSubmissionEvaluation(
-  submission: Submission | null | undefined
+  submission: Submission | null | undefined,
+  round: ScoringRound = "PENYISIHAN"
 ): TeamAnnouncementEvaluation | null {
   const rawScores = submission?.scores;
   if (!rawScores || rawScores.length === 0) return null;
 
-  const hasFinalScores = rawScores.some((s) => s.criteria.round === "FINAL");
-  const activeRound = hasFinalScores ? "FINAL" : "PENYISIHAN";
-  const roundScores = rawScores.filter(
-    (s) => !s.criteria.round || s.criteria.round === activeRound
-  );
-  const scores = roundScores.length > 0 ? roundScores : rawScores;
+  const roundScores = rawScores.filter((s) => {
+    const scoreRound = s.round ?? s.criteria.round ?? "PENYISIHAN";
+    const criteriaRound = s.criteria.round ?? round;
+    return scoreRound === round && criteriaRound === round;
+  });
+  if (roundScores.length === 0) return null;
+
+  const scores = roundScores;
 
   const feedbackByJudgeId = new Map<string, string | null>();
   const feedbackByJudgeName = new Map<string, string | null>();
   for (const ev of submission?.judgeEvaluations ?? []) {
-    if (ev.round && ev.round !== activeRound) continue;
+    if ((ev.round ?? "PENYISIHAN") !== round) continue;
     const jId = ev.judge?.id ?? ev.judgeId;
     if (jId) feedbackByJudgeId.set(jId, ev.feedback ?? null);
     if (ev.judge?.user?.fullName) {
@@ -1315,15 +1321,25 @@ export default function CompetitionRegistrationPage() {
 
           {/* Hasil penilaian (w-full di bawah Action Button & External Links) */}
           {(() => {
-            const submissionEvaluation = buildSubmissionEvaluation(existingSubmission);
-            if (!submissionEvaluation) return null;
+            const penyisihanEvaluation = buildSubmissionEvaluation(
+              existingSubmission,
+              "PENYISIHAN"
+            );
+            const finalEvaluation = buildSubmissionEvaluation(
+              existingSubmission,
+              "FINAL"
+            );
+            if (!penyisihanEvaluation && !finalEvaluation) return null;
             return (
               <div className={`${glass} w-full p-6 lg:p-8`}>
                 <h2 className="relative font-display text-lg font-bold tracking-tight text-white">
                   Hasil Penilaian Juri
                 </h2>
                 <div className="relative">
-                  <AnnouncementScoringTable evaluation={submissionEvaluation} />
+                  <RoundScoringTabs
+                    penyisihanEvaluation={penyisihanEvaluation}
+                    finalEvaluation={finalEvaluation}
+                  />
                 </div>
               </div>
             );

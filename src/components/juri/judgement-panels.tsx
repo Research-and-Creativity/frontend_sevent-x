@@ -69,12 +69,19 @@ export function ScoreSummary({
   };
 
   const saveNotes = async () => {
+    const nextCriteriaNotes = scores.map((score) => ({
+      criteriaId: score.criteriaId,
+      note: (criteriaNotes[score.criteriaId] ?? score.note ?? "").trim(),
+    }));
+
+    if (round === "FINAL" && nextCriteriaNotes.some((item) => !item.note)) {
+      toast.error("Catatan per kriteria wajib diisi untuk babak FINAL.");
+      return;
+    }
+
     try {
       await updateNotes.mutateAsync({
-        criteriaNotes: scores.map((score) => ({
-          criteriaId: score.criteriaId,
-          note: (criteriaNotes[score.criteriaId] ?? score.note ?? "").trim(),
-        })),
+        criteriaNotes: nextCriteriaNotes,
       });
       setIsEditingNotes(false);
       toast.success("Catatan kriteria berhasil diperbarui.");
@@ -160,6 +167,7 @@ export function ScoreSummary({
                         rows={2}
                         maxLength={2000}
                         aria-label={`Catatan untuk ${c.name}`}
+                        required={round === "FINAL"}
                         placeholder={scoreObj ? "Tulis catatan..." : "Belum ada nilai"}
                         value={criteriaNotes[c.id] ?? scoreObj?.note ?? ""}
                         onChange={(e) =>

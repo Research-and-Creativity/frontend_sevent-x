@@ -162,6 +162,7 @@ export interface Submission {
     judgeId?: string;
     score: number;
     note?: string | null;
+    round?: "PENYISIHAN" | "FINAL";
     isLocked: boolean;
     criteria: {
       id: string;

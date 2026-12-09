@@ -33,7 +33,7 @@ import {
 } from "@/hooks/use-peserta";
 import { useAnnouncementStore } from "@/store/announcement-store";
 import { getTeamMemberLimits } from "@/lib/team-member-limits";
-import { AnnouncementScoringTable } from "@/components/peserta/announcement-scoring-table";
+import { RoundScoringTabs } from "@/components/peserta/round-scoring-tabs";
 
 // Style glass yang sama dengan halaman peserta lainnya
 const glass =
@@ -196,6 +196,13 @@ export default function PesertaDashboardPage() {
   const publishedTeamAnnouncements = (
     myAnnouncementsData?.announcements || []
   ).filter((a) => a.publishedAt !== null);
+  const penyisihanAnnouncement = publishedTeamAnnouncements.find(
+    (a) => a.round === "PENYISIHAN",
+  );
+  const finalAnnouncement = publishedTeamAnnouncements.find(
+    (a) => a.round === "FINAL",
+  );
+  const renderScoringAnnouncement = finalAnnouncement ?? penyisihanAnnouncement;
   const teamInfo = myAnnouncementsData?.team;
 
   const hasJoined = Boolean(team);
@@ -789,8 +796,13 @@ export default function PesertaDashboardPage() {
                       );
                     })()}
 
-                    {announcement.evaluation && (
-                      <AnnouncementScoringTable evaluation={announcement.evaluation} />
+                    {announcement.id === renderScoringAnnouncement?.id && (
+                      <RoundScoringTabs
+                        penyisihanEvaluation={
+                          penyisihanAnnouncement?.evaluation ?? null
+                        }
+                        finalEvaluation={finalAnnouncement?.evaluation ?? null}
+                      />
                     )}
                   </div>
                 </div>
