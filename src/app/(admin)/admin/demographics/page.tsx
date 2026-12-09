@@ -49,6 +49,8 @@ export default function AdminDemographicsPage() {
   const provinces = data?.provinces || [];
   const institutions = data?.institutions || [];
   const teams = data?.teams || [];
+  const hasFinalists = data?.availability?.hasFinalists ?? false;
+  const hasWinners = data?.availability?.hasWinners ?? false;
 
   // Filtered Provinces
   const filteredProvinces = useMemo(() => {
@@ -301,9 +303,13 @@ export default function AdminDemographicsPage() {
           </button>
           <button
             type="button"
-            onClick={() => setFinalisFilter(finalisFilter ? undefined : true)}
+            onClick={() => hasFinalists && setFinalisFilter(finalisFilter ? undefined : true)}
+            disabled={!hasFinalists}
+            title={!hasFinalists ? "Belum ada data finalis" : undefined}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
-              finalisFilter
+              !hasFinalists
+                ? "bg-white/5 text-white/30 border-white/10 cursor-not-allowed"
+                : finalisFilter
                 ? "bg-white text-black border-white"
                 : "bg-white/5 text-white/70 border-white/10 hover:bg-white/10 hover:text-white"
             }`}
@@ -312,9 +318,13 @@ export default function AdminDemographicsPage() {
           </button>
           <button
             type="button"
-            onClick={() => setMenangFilter(menangFilter ? undefined : true)}
+            onClick={() => hasWinners && setMenangFilter(menangFilter ? undefined : true)}
+            disabled={!hasWinners}
+            title={!hasWinners ? "Belum ada data pemenang" : undefined}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
-              menangFilter
+              !hasWinners
+                ? "bg-white/5 text-white/30 border-white/10 cursor-not-allowed"
+                : menangFilter
                 ? "bg-white text-black border-white"
                 : "bg-white/5 text-white/70 border-white/10 hover:bg-white/10 hover:text-white"
             }`}

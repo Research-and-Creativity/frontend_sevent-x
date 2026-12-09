@@ -607,6 +607,10 @@ export interface AdminDemographicsData {
   provinces: AdminProvinceStat[];
   institutions: AdminInstitutionStat[];
   teams: AdminTeamDemographicDetail[];
+  availability?: {
+    hasFinalists: boolean;
+    hasWinners: boolean;
+  };
 }
 
 export function useAdminDemographics(
