@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { JudgeSubmissionScore } from "@/hooks/use-juri";
+import type { EvaluationJudgeBreakdown } from "@/types/api";
 import { useUpdateJudgeNotes } from "@/hooks/use-juri";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
@@ -230,12 +231,7 @@ interface JudgeBreakdownPanelProps {
   finalScore: number;
   isFullyScored: boolean;
   expectedJudgeCount?: number;
-  breakdown: Array<{
-    judgeId: string;
-    judgeName: string;
-    criteriaCount: number;
-    averageScore: number;
-  }>;
+  breakdown: EvaluationJudgeBreakdown[];
 }
 
 /** Rincian skor akhir lintas juri + rata-rata tiap juri (hitungan panitia). */
@@ -303,6 +299,83 @@ export function JudgeBreakdownPanel({
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {breakdown.length > 0 && (
+        <div className="space-y-3">
+          <h3 className="text-sm font-semibold text-white">
+            Catatan &amp; Rincian Nilai Tiap Juri
+          </h3>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {breakdown.map((judge) => (
+              <div
+                key={judge.judgeId}
+                className="space-y-3 rounded-xl border border-white/10 bg-white/[0.02] p-4"
+              >
+                <div className="flex items-baseline justify-between gap-2 border-b border-white/10 pb-2.5">
+                  <span className="truncate text-sm font-semibold text-[#7D8CFF]">
+                    {judge.judgeName}
+                  </span>
+                  <span className="shrink-0 text-xs font-medium tabular-nums text-text-secondary">
+                    Skor: {judge.averageScore.toFixed(2)}
+                  </span>
+                </div>
+
+                <div className="space-y-1">
+                  <span className="block text-xs font-medium text-white/55">
+                    Catatan Umum
+                  </span>
+                  {judge.feedback ? (
+                    <p className="whitespace-pre-line text-xs leading-relaxed text-white/85">
+                      {judge.feedback}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-text-secondary">
+                      Tidak ada catatan umum dari juri ini.
+                    </p>
+                  )}
+                </div>
+
+                {(judge.criteriaScores?.length ?? 0) > 0 && (
+                  <div className="space-y-2 border-t border-white/10 pt-2.5">
+                    <span className="block text-xs font-medium text-white/55">
+                      Nilai &amp; Catatan per Kriteria
+                    </span>
+                    <div className="space-y-2">
+                      {judge.criteriaScores?.map((criteria) => (
+                        <div key={criteria.criteriaId} className="space-y-0.5 text-xs">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="font-medium text-white/90">
+                              {criteria.criteriaName}
+                            </span>
+                            <span className="shrink-0 tabular-nums text-white/80">
+                              {criteria.score} / {criteria.maxScore}
+                              {criteria.weight > 0 && (
+                                <span className="text-white/40">
+                                  {" "}
+                                  · bobot {criteria.weight}%
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                          {criteria.note?.trim() ? (
+                            <span className="block leading-relaxed text-white/70">
+                              {criteria.note}
+                            </span>
+                          ) : (
+                            <span className="block text-white/30">
+                              Tidak ada catatan
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

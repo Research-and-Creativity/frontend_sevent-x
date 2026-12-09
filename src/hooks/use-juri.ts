@@ -1,7 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/store/auth-store";
-import type { TeamAnnouncementItem } from "@/types/api";
+import type {
+  EvaluationJudgeBreakdown,
+  TeamAnnouncementItem,
+} from "@/types/api";
 
 export interface JudgeSubmissionScore {
   id: string;
@@ -126,12 +129,7 @@ export interface JudgeRankingItem {
   /** null berarti panitia belum menghitung finalis. */
   isFinalist: boolean | null;
   recommendationTally: Record<JudgeRecommendation, number>;
-  judgeBreakdown: Array<{
-    judgeId: string;
-    judgeName: string;
-    criteriaCount: number;
-    averageScore: number;
-  }>;
+  judgeBreakdown: EvaluationJudgeBreakdown[];
 }
 
 export interface JudgeRankingsResponse {
