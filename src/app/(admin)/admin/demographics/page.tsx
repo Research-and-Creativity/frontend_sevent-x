@@ -23,12 +23,15 @@ import { useAdminDemographics } from "@/hooks/use-admin";
 type TabKey = "provinsi" | "institusi" | "tim";
 
 export default function AdminDemographicsPage() {
-  const { data, isLoading, isError, refetch, isRefetching } = useAdminDemographics();
+  const [submittedFilter, setSubmittedFilter] = useState<boolean | undefined>();
+  const [finalisFilter, setFinalisFilter] = useState<boolean | undefined>();
+  const [menangFilter, setMenangFilter] = useState<boolean | undefined>();
+  const [competitionFilter, setCompetitionFilter] = useState<string>("ALL");
+  const { data, isLoading, isError, refetch, isRefetching } = useAdminDemographics({ submitted: submittedFilter, finalis: finalisFilter, menang: menangFilter, competitionSlug: competitionFilter === "ALL" ? undefined : competitionFilter });
 
   const [activeTab, setActiveTab] = useState<TabKey>("provinsi");
   const [searchQuery, setSearchQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState<string>("ALL");
-  const [competitionFilter, setCompetitionFilter] = useState<string>("ALL");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [provinceFilter, setProvinceFilter] = useState<string>("ALL");
 
@@ -138,7 +141,13 @@ export default function AdminDemographicsPage() {
     if (!teams || teams.length === 0) return;
     setIsExportingExcel(true);
     try {
-      const res = await apiClient.get("/api/admin/demographics/export", {
+      const params = new URLSearchParams();
+      if (submittedFilter !== undefined) params.append("submitted", submittedFilter.toString());
+      if (finalisFilter !== undefined) params.append("finalis", finalisFilter.toString());
+      if (menangFilter !== undefined) params.append("menang", menangFilter.toString());
+      if (competitionFilter !== "ALL") params.append("competitionSlug", competitionFilter);
+      
+      const res = await apiClient.get(`/api/admin/demographics/export?${params.toString()}`, {
         responseType: "blob",
       });
 
@@ -657,6 +666,22 @@ export default function AdminDemographicsPage() {
                 <option value="REJECT">Rejected</option>
               </select>
             )}
+
+
+  {/* Filter Submit */}
+  <label className="flex items-center gap-2" onClick={() => setSubmittedFilter(!submittedFilter)}>
+    <span className="text-white/70">Sudah Submit</span>
+  </label>
+
+  {/* Filter Finalis */}
+  <label className="flex items-center gap-2" onClick={() => setFinalisFilter(!finalisFilter)}>
+    <span className="text-white/70">Finalis</span>
+  </label>
+
+  {/* Filter Pemenang */}
+  <label className="flex items-center gap-2" onClick={() => setMenangFilter(!menangFilter)}>
+    <span className="text-white/70">Pemenang (1-3)</span>
+  </label>
 
             {/* Province Filter */}
             <select

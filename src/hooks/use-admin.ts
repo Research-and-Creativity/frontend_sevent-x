@@ -609,11 +609,24 @@ export interface AdminDemographicsData {
   teams: AdminTeamDemographicDetail[];
 }
 
-export function useAdminDemographics() {
+export function useAdminDemographics(
+  filters?: {
+    submitted?: boolean;
+    finalis?: boolean;
+    menang?: boolean;
+    competitionSlug?: string;
+  }
+) {
   return useQuery<AdminDemographicsData>({
-    queryKey: ["adminDemographics"],
+    queryKey: ["adminDemographics", filters],
     queryFn: async () => {
-      const res = await apiClient.get("/api/admin/demographics");
+      const params = new URLSearchParams();
+      if (filters?.submitted !== undefined) params.append("submitted", filters.submitted.toString());
+      if (filters?.finalis !== undefined) params.append("finalis", filters.finalis.toString());
+      if (filters?.menang !== undefined) params.append("menang", filters.menang.toString());
+      if (filters?.competitionSlug) params.append("competitionSlug", filters.competitionSlug);
+
+      const res = await apiClient.get(`/api/admin/demographics?${params.toString()}`);
       return res.data?.data || res.data;
     },
     staleTime: 30 * 1000,
