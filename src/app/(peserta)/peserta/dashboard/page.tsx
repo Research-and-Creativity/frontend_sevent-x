@@ -34,6 +34,7 @@ import {
 import { useAnnouncementStore } from "@/store/announcement-store";
 import { getTeamMemberLimits } from "@/lib/team-member-limits";
 import { RoundScoringTabs } from "@/components/peserta/round-scoring-tabs";
+import { buildSubmissionEvaluation } from "@/lib/submission-evaluation";
 
 // Style glass yang sama dengan halaman peserta lainnya
 const glass =
@@ -204,6 +205,15 @@ export default function PesertaDashboardPage() {
   );
   const renderScoringAnnouncement = finalAnnouncement ?? penyisihanAnnouncement;
   const teamInfo = myAnnouncementsData?.team;
+  const hasSubmitted = submission?.status === "SUBMITTED";
+  const submissionPenyisihanEvaluation = buildSubmissionEvaluation(
+    submission,
+    "PENYISIHAN"
+  );
+  const submissionFinalEvaluation = buildSubmissionEvaluation(submission, "FINAL");
+  const hasSubmissionScoring = Boolean(
+    submissionPenyisihanEvaluation || submissionFinalEvaluation
+  );
 
   const hasJoined = Boolean(team);
   const rejectedDocuments = userDocuments.filter(
@@ -796,14 +806,18 @@ export default function PesertaDashboardPage() {
                       );
                     })()}
 
-                    {announcement.id === renderScoringAnnouncement?.id && (
-                      <RoundScoringTabs
-                        penyisihanEvaluation={
-                          penyisihanAnnouncement?.evaluation ?? null
-                        }
-                        finalEvaluation={finalAnnouncement?.evaluation ?? null}
-                      />
-                    )}
+                    {announcement.id === renderScoringAnnouncement?.id &&
+                      hasSubmitted && (
+                        <RoundScoringTabs
+                          penyisihanEvaluation={
+                            penyisihanAnnouncement?.evaluation ??
+                            submissionPenyisihanEvaluation
+                          }
+                          finalEvaluation={
+                            finalAnnouncement?.evaluation ?? submissionFinalEvaluation
+                          }
+                        />
+                      )}
                   </div>
                 </div>
               </div>
@@ -811,6 +825,27 @@ export default function PesertaDashboardPage() {
           })}
         </div>
       )}
+
+      {!isAnnouncementsLoading &&
+        publishedTeamAnnouncements.length === 0 &&
+        hasSubmitted &&
+        hasSubmissionScoring && (
+          <div className={`${glass} p-6 lg:p-8`}>
+            <div className="relative space-y-2">
+              <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
+                Hasil Penilaian Juri
+              </h2>
+              <p className="text-xs sm:text-sm text-text-secondary leading-relaxed max-w-2xl">
+                Nilai penyisihan tim Anda sudah tersedia. Anda dapat meninjau rincian
+                penilaian dan catatan juri di bawah ini.
+              </p>
+              <RoundScoringTabs
+                penyisihanEvaluation={submissionPenyisihanEvaluation}
+                finalEvaluation={submissionFinalEvaluation}
+              />
+            </div>
+          </div>
+        )}
 
       {/* SECTION 2: FEED BERITA & PENGUMUMAN PANITIA */}
       <div className={`${glass} space-y-6 p-6 lg:p-8`}>

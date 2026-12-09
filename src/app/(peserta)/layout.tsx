@@ -18,9 +18,7 @@ const mainLinks = [
   {
     href: "/peserta/leaderboard",
     label: "Leaderboard",
-    icon: "Trophy",
-    // Hanya tampil setelah 11 Des 2026 WIB
-    // Gunakan conditional di SidebarContent di bawah
+    icon: Trophy,
   },
 ];
 
@@ -54,8 +52,7 @@ function SidebarContent({
       <div className="flex flex-col justify-between h-full">
         <nav className="space-y-1">
           {mainLinks.map((l) => {
-            // Skip leaderboard link sebelum tanggal tersedia
-            if (l.href === "/peserta/leaderboard" && !isLeaderboardAvailable) {
+            if (l.href === "/peserta/leaderboard") {
               return null;
             }
 

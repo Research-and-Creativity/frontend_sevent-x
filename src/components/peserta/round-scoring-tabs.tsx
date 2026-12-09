@@ -22,13 +22,15 @@ export function RoundScoringTabs({
   finalEvaluation = null,
   compact = false,
 }: RoundScoringTabsProps) {
+  const hasPenyisihan = (penyisihanEvaluation?.judgeBreakdown?.length ?? 0) > 0;
+  const hasFinal = (finalEvaluation?.judgeBreakdown?.length ?? 0) > 0;
   const availableRounds = ([
-    penyisihanEvaluation ? "PENYISIHAN" : null,
-    finalEvaluation ? "FINAL" : null,
+    hasPenyisihan ? "PENYISIHAN" : null,
+    hasFinal ? "FINAL" : null,
   ].filter(Boolean) as ScoringRound[]);
 
   const [activeRound, setActiveRound] = useState<ScoringRound>(
-    penyisihanEvaluation ? "PENYISIHAN" : "FINAL"
+    hasPenyisihan ? "PENYISIHAN" : "FINAL"
   );
 
   if (availableRounds.length === 0) return null;
