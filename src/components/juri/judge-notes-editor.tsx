@@ -6,6 +6,9 @@ import { toast } from "sonner";
 import { useUpdateJudgeFeedback } from "@/hooks/use-juri";
 import { getErrorMessage } from "@/lib/errors";
 
+// Batas minimal catatan tim FINAL (setelah trim) agar tidak sekadar "-".
+const FINAL_FEEDBACK_MIN_LENGTH = 10;
+
 interface JudgeNotesEditorProps {
   submissionId: string;
   feedback: string | null;
@@ -24,8 +27,13 @@ export function JudgeNotesEditor({
   const [isEditing, setIsEditing] = useState(false);
 
   const handleSave = async () => {
-    if (round === "FINAL" && !notes.trim()) {
-      toast.error("Catatan/komentar wajib diisi untuk babak FINAL.");
+    if (
+      round === "FINAL" &&
+      notes.trim().length < FINAL_FEEDBACK_MIN_LENGTH
+    ) {
+      toast.error(
+        `Catatan/komentar untuk babak FINAL minimal ${FINAL_FEEDBACK_MIN_LENGTH} karakter.`
+      );
       return;
     }
     try {
@@ -63,6 +71,7 @@ export function JudgeNotesEditor({
           <Textarea
             rows={4}
             maxLength={2000}
+            minLength={round === "FINAL" ? FINAL_FEEDBACK_MIN_LENGTH : undefined}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Notes"

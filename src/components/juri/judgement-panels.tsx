@@ -7,6 +7,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/errors";
 
+// Batas minimal catatan FINAL (setelah trim) agar tidak sekadar "-".
+const FINAL_CRITERIA_NOTE_MIN_LENGTH = 5;
+
 type Criteria = Array<{
   id: string;
   name: string;
@@ -74,8 +77,15 @@ export function ScoreSummary({
       note: (criteriaNotes[score.criteriaId] ?? score.note ?? "").trim(),
     }));
 
-    if (round === "FINAL" && nextCriteriaNotes.some((item) => !item.note)) {
-      toast.error("Catatan per kriteria wajib diisi untuk babak FINAL.");
+    if (
+      round === "FINAL" &&
+      nextCriteriaNotes.some(
+        (item) => item.note.length < FINAL_CRITERIA_NOTE_MIN_LENGTH
+      )
+    ) {
+      toast.error(
+        `Catatan per kriteria untuk babak FINAL minimal ${FINAL_CRITERIA_NOTE_MIN_LENGTH} karakter.`
+      );
       return;
     }
 
@@ -166,6 +176,11 @@ export function ScoreSummary({
                       <Textarea
                         rows={2}
                         maxLength={2000}
+                        minLength={
+                          round === "FINAL"
+                            ? FINAL_CRITERIA_NOTE_MIN_LENGTH
+                            : undefined
+                        }
                         aria-label={`Catatan untuk ${c.name}`}
                         required={round === "FINAL"}
                         placeholder={scoreObj ? "Tulis catatan..." : "Belum ada nilai"}

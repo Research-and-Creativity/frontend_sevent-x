@@ -42,6 +42,10 @@ const glassInput =
 
 type Criteria = JudgeSubmissionDetailResponse["criteriaList"];
 
+// Batas minimal catatan FINAL (setelah trim) agar tidak sekadar "-".
+const FINAL_FEEDBACK_MIN_LENGTH = 10;
+const FINAL_CRITERIA_NOTE_MIN_LENGTH = 5;
+
 interface ScoringFormProps {
   submissionId: string;
   teamName: string;
@@ -108,7 +112,9 @@ function ScoringForm({
   const missingCriteriaNotes = useMemo(
     () =>
       criteriaList.filter(
-        (c) => !(criteriaNotes[c.id] ?? "").trim()
+        (c) =>
+          (criteriaNotes[c.id] ?? "").trim().length <
+          FINAL_CRITERIA_NOTE_MIN_LENGTH
       ),
     [criteriaList, criteriaNotes]
   );
@@ -146,7 +152,8 @@ function ScoringForm({
     outOfRange.length === 0 &&
     (
       !requiresFinalNotes ||
-      (notes.trim().length > 0 && missingCriteriaNotes.length === 0)
+      (notes.trim().length >= FINAL_FEEDBACK_MIN_LENGTH &&
+        missingCriteriaNotes.length === 0)
     );
 
   const handleConfirmSubmit = async () => {
@@ -264,6 +271,11 @@ function ScoringForm({
                           <Textarea
                             rows={2}
                             maxLength={2000}
+                            minLength={
+                              requiresFinalNotes
+                                ? FINAL_CRITERIA_NOTE_MIN_LENGTH
+                                : undefined
+                            }
                             required={requiresFinalNotes}
                             disabled={isLocked || submitScore.isPending}
                             value={criteriaNotes[c.id] ?? ""}
@@ -272,7 +284,7 @@ function ScoringForm({
                             }
                             placeholder={
                               requiresFinalNotes
-                                ? `Catatan untuk kriteria "${c.name}" (wajib diisi di FINAL)`
+                                ? `Catatan untuk kriteria "${c.name}" (wajib, min ${FINAL_CRITERIA_NOTE_MIN_LENGTH} karakter)`
                                 : `Catatan untuk kriteria "${c.name}" (opsional)`
                             }
                             className="w-full text-xs rounded-xl px-4 py-2.5 bg-white/[0.03] border border-white/20 text-white placeholder:text-white/40 focus-visible:border-[#7D8CFF]/70 focus-visible:ring-0 resize-none disabled:opacity-60 transition-colors min-h-[58px]"
@@ -302,7 +314,9 @@ function ScoringForm({
             <label htmlFor="notes" className="block text-sm text-white/60">
               Notes for the Team{" "}
               <span className="text-xs text-white/40 font-normal">
-                {requiresFinalNotes ? "(Wajib diisi di FINAL)" : "(Opsional)"}
+                {requiresFinalNotes
+                  ? `(Wajib diisi di FINAL, min ${FINAL_FEEDBACK_MIN_LENGTH} karakter)`
+                  : "(Opsional)"}
               </span>
             </label>
             {isLocked && !isEditingNotes && (
@@ -319,6 +333,7 @@ function ScoringForm({
             id="notes"
             rows={4}
             maxLength={2000}
+            minLength={requiresFinalNotes ? FINAL_FEEDBACK_MIN_LENGTH : undefined}
             required={requiresFinalNotes}
             disabled={
               (isLocked && !isEditingNotes) ||
@@ -366,12 +381,12 @@ function ScoringForm({
             )}
             {requiresFinalNotes && criteriaList.length > 0 && missingCriteriaNotes.length > 0 && (
               <p className="relative mt-2 text-xs text-rose-300">
-                Catatan per kriteria wajib diisi untuk FINAL ({missingCriteriaNotes.length} kriteria belum ada catatan).
+                Catatan per kriteria wajib diisi minimal {FINAL_CRITERIA_NOTE_MIN_LENGTH} karakter untuk FINAL ({missingCriteriaNotes.length} kriteria belum memenuhi).
               </p>
             )}
-            {requiresFinalNotes && notes.trim().length === 0 && (
+            {requiresFinalNotes && notes.trim().length < FINAL_FEEDBACK_MIN_LENGTH && (
               <p className="relative mt-2 text-xs text-rose-300">
-                Catatan umum untuk tim wajib diisi untuk FINAL.
+                Catatan umum untuk tim wajib diisi minimal {FINAL_FEEDBACK_MIN_LENGTH} karakter untuk FINAL.
               </p>
             )}
             <div className="relative mt-6 flex justify-end">
