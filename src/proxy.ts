@@ -8,5 +8,5 @@ export function proxy() {
 export default proxy;
 
 export const config = {
-  matcher: ["/peserta/:path*", "/juri/:path*", "/admin/:path*"],
+  matcher: ["/leaderboard", "/leaderboard/:path*", "/peserta/:path*", "/juri/:path*", "/admin/:path*"],
 };

@@ -278,7 +278,7 @@ export function LeaderboardPage() {
                   <td className="p-4">
                     {hasSubmission && r.submissionId ? (
                       <Link
-                        href={`/peserta/leaderboard/${r.submissionId}?round=${round}`}
+                        href={`/leaderboard/${r.submissionId}?round=${round}`}
                         className="text-[#7D8CFF] hover:text-white transition-colors text-xs font-medium"
                       >
                         Detail

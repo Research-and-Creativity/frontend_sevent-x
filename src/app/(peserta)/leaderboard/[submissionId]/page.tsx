@@ -116,7 +116,7 @@ function LeaderboardDetailContent() {
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="text-center">
           <p className="text-white/60 mb-4">Karya tidak ditemukan atau belum tersedia.</p>
-          <Link href="/peserta/leaderboard" className="text-[#7D8CFF] hover:text-white transition-colors text-sm">
+          <Link href="/leaderboard" className="text-[#7D8CFF] hover:text-white transition-colors text-sm">
             Kembali ke Leaderboard
           </Link>
         </div>
@@ -138,7 +138,7 @@ function LeaderboardDetailContent() {
     <div className="p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <Link href="/peserta/leaderboard" className="text-[#7D8CFF] hover:text-white transition-colors text-sm">
+        <Link href="/leaderboard" className="text-[#7D8CFF] hover:text-white transition-colors text-sm">
           ← Kembali ke Leaderboard
         </Link>
         <a

@@ -15,11 +15,6 @@ const mainLinks = [
   { href: "/peserta/dashboard", label: "Overview", icon: LayoutGrid },
   { href: "/peserta/profile", label: "Profile", icon: User },
   { href: "/peserta/competition", label: "Competition", icon: Medal },
-  {
-    href: "/peserta/leaderboard",
-    label: "Leaderboard",
-    icon: Trophy,
-  },
 ];
 
 // Navigasi sidebar yang dipakai dua kali: sidebar desktop (sticky) dan drawer
@@ -52,10 +47,6 @@ function SidebarContent({
       <div className="flex flex-col justify-between h-full">
         <nav className="space-y-1">
           {mainLinks.map((l) => {
-            if (l.href === "/peserta/leaderboard") {
-              return null;
-            }
-
             // Pengumuman kini digabung ke Overview (menu Announcements sudah
             // dihapus), jadi badge unread menempel di menu Overview.
             const badge =
@@ -93,9 +84,9 @@ function SidebarContent({
           {isLeaderboardAvailable && (
             <Link
               key="leaderboard"
-              href="/peserta/leaderboard"
+              href="/leaderboard"
               onClick={onNavigate}
-              className={`cursor-pointer flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${pathname?.startsWith("/peserta/leaderboard") ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.25)]" : "text-white/60 hover:text-white hover:bg-white/5"}` }
+              className={`cursor-pointer flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${pathname?.startsWith("/leaderboard") ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.25)]" : "text-white/60 hover:text-white hover:bg-white/5"}` }
             >
               <Trophy className="w-5 h-5" />
               <span className="flex-1">Leaderboard</span>

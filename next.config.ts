@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   async headers() {
     const privateRoutes = [
       "/admin/:path*",
+      "/leaderboard",
+      "/leaderboard/:path*",
       "/peserta/:path*",
       "/juri/:path*",
       "/login",
