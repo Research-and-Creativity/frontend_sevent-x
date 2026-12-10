@@ -2,7 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { apiClient } from "@/lib/api-client";
 import { AnnouncementScoringTable } from "@/components/peserta/announcement-scoring-table";
 import type { TeamAnnouncementEvaluation } from "@/types/api";
@@ -27,22 +28,72 @@ interface LeaderboardDetail {
   finalScore: number;
   isFullyScored: boolean;
   isFinalist: boolean;
+  winnerRank?: number | null;
   recommendationTally: { FINALIST: number; WAITLIST: number };
   submittedAt: string | null;
   workLink: WorkLink | null;
   evaluation: TeamAnnouncementEvaluation;
 }
 
-export function LeaderboardDetailPage() {
+function StatusBadge({ round, isFinalist, winnerRank }: { round: string; isFinalist: boolean; winnerRank?: number | null }) {
+  if (round === "FINAL") {
+    const w = winnerRank ?? null;
+    if (w === 1) {
+      return (
+        <span className="rounded-full border border-amber-400/40 bg-amber-400/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
+          Juara 1
+        </span>
+      );
+    }
+    if (w === 2) {
+      return (
+        <span className="rounded-full border border-slate-300/40 bg-slate-300/15 px-2.5 py-0.5 text-xs font-semibold text-slate-200">
+          Juara 2
+        </span>
+      );
+    }
+    if (w === 3) {
+      return (
+        <span className="rounded-full border border-orange-500/40 bg-orange-500/15 px-2.5 py-0.5 text-xs font-semibold text-orange-300">
+          Juara 3
+        </span>
+      );
+    }
+    // Di babak final, tim yang tampil di ranking adalah finalis.
+    return (
+      <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
+        Finalis
+      </span>
+    );
+  }
+
+  if (isFinalist) {
+    return (
+      <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
+        Finalis
+      </span>
+    );
+  }
+
+  return (
+    <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white/50">
+      Tidak Lolos
+    </span>
+  );
+}
+
+function LeaderboardDetailContent() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const submissionIdRaw = params.submissionId;
   const submissionId = Array.isArray(submissionIdRaw) ? submissionIdRaw[0] : submissionIdRaw;
+  const round = searchParams.get("round") === "FINAL" ? "FINAL" : "PENYISIHAN";
 
   const { data, isLoading, isError } = useQuery<LeaderboardDetail>({
-    queryKey: ["leaderboard-public-detail", submissionId, "PENYISIHAN"],
+    queryKey: ["leaderboard-public-detail", submissionId, round],
     queryFn: async () => {
       const res = await apiClient.get(`/api/announcements/rankings-public/${submissionId}`, {
-        params: { round: "PENYISIHAN" },
+        params: { round },
       });
       const result = res.data;
       const payload = result?.data ?? result;
@@ -104,21 +155,17 @@ export function LeaderboardDetailPage() {
           <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs text-white/70">
             #{data.rank}
           </span>
-          {data.isFinalist ? (
-            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
-              Finalis
-            </span>
-          ) : (
-            <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white/50">
-              Tidak Lolos
-            </span>
-          )}
+          <StatusBadge round={data.round ?? round} isFinalist={data.isFinalist} winnerRank={data.winnerRank} />
         </div>
 
         <div className="grid grid-cols-1 gap-3 text-sm text-white/80 sm:grid-cols-2">
           <div>
             <span className="block text-xs text-white/50">Kompetisi</span>
             <span>{data.competition}</span>
+          </div>
+          <div>
+            <span className="block text-xs text-white/50">Babak</span>
+            <span>{(data.round ?? round) === "FINAL" ? "Final" : "Penyisihan"}</span>
           </div>
           <div>
             <span className="block text-xs text-white/50">Kode Tim</span>
@@ -176,6 +223,20 @@ export function LeaderboardDetailPage() {
         <AnnouncementScoringTable evaluation={evaluation} />
       </div>
     </div>
+  );
+}
+
+export function LeaderboardDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center p-6">
+          <p className="text-white/60">Loading detail karya...</p>
+        </div>
+      }
+    >
+      <LeaderboardDetailContent />
+    </Suspense>
   );
 }
 
