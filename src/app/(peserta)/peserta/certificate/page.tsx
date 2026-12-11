@@ -5,11 +5,78 @@ import { AlertCircle, Award, Download, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
 import { getErrorMessageWithDefault } from "@/lib/errors";
-import {
+import { useCertificateSearch } from "@/hooks/use-certificate";
+import type {
   CertificateFile,
+  CertificateItem,
   CertificateMemberResult,
-  useCertificateSearch,
 } from "@/hooks/use-certificate";
+
+function CertificateRow({
+  item,
+  downloadingFileId,
+  onDownload,
+}: {
+  item: CertificateItem;
+  downloadingFileId: string | null;
+  onDownload: (file: CertificateFile) => void;
+}) {
+  if (item.status === "missing") {
+    return (
+      <div className="flex flex-col gap-1 rounded-lg border border-white/10 bg-white/[0.02] p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-sm font-medium text-white/70">{item.label}</p>
+          <p className="text-xs text-white/40">Belum tersedia</p>
+        </div>
+        <span className="text-xs text-white/30">Menunggu panitia</span>
+      </div>
+    );
+  }
+
+  if (item.status === "ambiguous") {
+    return (
+      <div className="rounded-lg border border-amber-400/30 bg-amber-400/5 p-3">
+        <p className="text-sm font-medium text-white">{item.label}</p>
+        <p className="mt-1 text-xs text-amber-200/80">
+          Ada lebih dari satu file untuk jenis ini. Hubungi panitia untuk memastikan file yang
+          benar.
+        </p>
+        <ul className="mt-2 space-y-1 text-[11px] text-white/40">
+          {item.files.map((file) => (
+            <li key={file.fileId} className="break-all">
+              {file.fileName}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  const file = item.files[0];
+  const isDownloading = downloadingFileId === file.fileId;
+
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-white/10 bg-white/[0.02] p-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-white">{item.label}</p>
+        <p className="mt-0.5 truncate text-xs text-white/40">{file.fileName}</p>
+      </div>
+      <button
+        type="button"
+        onClick={() => onDownload(file)}
+        disabled={isDownloading}
+        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-black transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {isDownloading ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <Download className="h-3.5 w-3.5" />
+        )}
+        {isDownloading ? "Mengunduh..." : "Download"}
+      </button>
+    </div>
+  );
+}
 
 function MemberResult({
   result,
@@ -20,58 +87,24 @@ function MemberResult({
   downloadingFileId: string | null;
   onDownload: (file: CertificateFile) => void;
 }) {
-  if (result.status === "missing") {
-    return (
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5">
-        <p className="font-medium text-white">{result.memberName}</p>
-        <p className="mt-1 text-sm text-white/50">
-          Sertifikat belum tersedia. Hubungi panitia jika sertifikat seharusnya sudah ada.
-        </p>
-      </div>
-    );
-  }
-
-  if (result.status === "ambiguous") {
-    return (
-      <div className="rounded-xl border border-amber-400/30 bg-amber-400/5 p-5">
-        <p className="font-medium text-white">{result.memberName}</p>
-        <p className="mt-1 text-sm text-amber-200/80">
-          Ada lebih dari satu file dengan nama yang sama. Silakan hubungi panitia untuk
-          memastikan sertifikat yang benar.
-        </p>
-        <ul className="mt-3 space-y-1 text-xs text-white/40">
-          {result.files.map((file) => (
-            <li key={file.fileId} className="break-all">
-              {file.fileName}
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
-  }
-
-  const file = result.files[0];
-  const isDownloading = downloadingFileId === file.fileId;
-
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
+    <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+      <div className="mb-3 flex items-center gap-2.5">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white">
+          {result.memberName.charAt(0).toUpperCase()}
+        </div>
         <p className="font-medium text-white">{result.memberName}</p>
-        <p className="mt-1 truncate text-xs text-white/40">{file.fileName}</p>
       </div>
-      <button
-        type="button"
-        onClick={() => onDownload(file)}
-        disabled={isDownloading}
-        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-black transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {isDownloading ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <Download className="h-4 w-4" />
-        )}
-        {isDownloading ? "Mengunduh..." : "Download Sertifikat"}
-      </button>
+      <div className="space-y-2">
+        {result.certificates.map((item) => (
+          <CertificateRow
+            key={`${item.type}-${item.rank ?? 0}`}
+            item={item}
+            downloadingFileId={downloadingFileId}
+            onDownload={onDownload}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -177,9 +210,26 @@ export default function CertificatePage() {
         </div>
       ) : (
         <div className="mt-6 space-y-4">
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5">
-            <p className="text-xs text-white/50">{data.competitionName}</p>
-            <p className="mt-0.5 font-display text-lg font-bold text-white">{data.teamName}</p>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-5">
+            <div>
+              <p className="text-xs text-white/50">{data.competitionName}</p>
+              <p className="mt-0.5 font-display text-lg font-bold text-white">{data.teamName}</p>
+            </div>
+            <span
+              className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ${
+                data.winnerRank != null
+                  ? "border-amber-400/40 bg-amber-400/10 text-amber-200"
+                  : data.isFinalist
+                    ? "border-sky-400/40 bg-sky-400/10 text-sky-200"
+                    : "border-white/15 bg-white/5 text-white/60"
+              }`}
+            >
+              {data.winnerRank != null
+                ? `Juara ${data.winnerRank}`
+                : data.isFinalist
+                  ? "Finalis"
+                  : "Peserta"}
+            </span>
           </div>
 
           <div className="grid grid-cols-1 gap-3">

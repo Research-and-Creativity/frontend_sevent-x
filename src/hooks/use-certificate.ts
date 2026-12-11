@@ -7,21 +7,32 @@ export interface CertificateStatus {
   teamName: string | null;
 }
 
+export type CertificateType = "PESERTA" | "FINALIS" | "JUARA";
+
 export interface CertificateFile {
   fileId: string;
   fileName: string;
 }
 
-export interface CertificateMemberResult {
-  memberName: string;
+export interface CertificateItem {
+  type: CertificateType;
+  label: string;
+  rank: number | null;
   status: "available" | "ambiguous" | "missing";
   files: CertificateFile[];
+}
+
+export interface CertificateMemberResult {
+  memberName: string;
+  certificates: CertificateItem[];
 }
 
 export interface CertificateSearchResponse {
   enabled: boolean;
   competitionName: string;
   teamName: string;
+  isFinalist: boolean;
+  winnerRank: number | null;
   results: CertificateMemberResult[];
 }
 
