@@ -8,8 +8,9 @@ import { useAuthStore } from "@/store/auth-store";
 import { useUserDocuments, useUserMe, useUserTeam } from "@/hooks/use-peserta";
 import { useLogout } from "@/hooks/use-logout";
 import { toast } from "sonner";
-import { LayoutGrid, LogOut, Medal, Trophy, User, Menu, X } from "lucide-react";
+import { LayoutGrid, LogOut, Medal, Trophy, User, Menu, X, Award } from "lucide-react";
 import { useAnnouncementNotifications } from "@/hooks/use-peserta";
+import { useCertificateStatus } from "@/hooks/use-certificate";
 
 const mainLinks = [
   { href: "/peserta/dashboard", label: "Overview", icon: LayoutGrid },
@@ -26,6 +27,7 @@ function SidebarContent({
   unreadAnnouncements = 0,
   paymentRejected = false,
   userTeamSlug,
+  showCertificate = false,
 }: {
   pathname?: string;
   onNavigate?: () => void;
@@ -33,6 +35,7 @@ function SidebarContent({
   unreadAnnouncements?: number;
   paymentRejected?: boolean;
   userTeamSlug?: string | null;
+  showCertificate?: boolean;
 }) {
   // Tanggal leaderboard bisa diakses: 11 Des 2026 pukul 00:00 WIB
   const AVAILABLE_FROM = new Date("2026-12-11T00:00:00+07:00");
@@ -92,6 +95,17 @@ function SidebarContent({
               <span className="flex-1">Leaderboard</span>
             </Link>
           )}
+          {showCertificate && (
+            <Link
+              key="certificate"
+              href="/peserta/certificate"
+              onClick={onNavigate}
+              className={`cursor-pointer flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${pathname?.startsWith("/peserta/certificate") ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.25)]" : "text-white/60 hover:text-white hover:bg-white/5"}` }
+            >
+              <Award className="w-5 h-5" />
+              <span className="flex-1">Sertifikat</span>
+            </Link>
+          )}
         </nav>
 
         <button
@@ -117,6 +131,7 @@ export default function PesertaLayout({
   const storeUser = useAuthStore((state) => state.user);
   const { data: userMe, isLoading: isUserLoading } = useUserMe();
   const { unreadCount: unreadAnnouncements } = useAnnouncementNotifications();
+  const { data: certificateStatus } = useCertificateStatus();
   const {
     data: userTeam,
     isSuccess: isUserTeamLoaded,
@@ -248,6 +263,7 @@ export default function PesertaLayout({
                 unreadAnnouncements={unreadAnnouncements}
                 paymentRejected={paymentRejected}
                 userTeamSlug={userTeam?.competition?.slug}
+                showCertificate={certificateStatus?.enabled ?? false}
               />
             </div>
           </div>
@@ -271,6 +287,7 @@ export default function PesertaLayout({
             unreadAnnouncements={unreadAnnouncements}
             paymentRejected={paymentRejected}
             userTeamSlug={userTeam?.competition?.slug}
+            showCertificate={certificateStatus?.enabled ?? false}
           />
         </div>
       </aside>

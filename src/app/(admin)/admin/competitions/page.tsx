@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trophy, Plus, Pencil, X } from "lucide-react";
+import { Trophy, Plus, Pencil, X, Award } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
 import { getErrorMessageWithDefault } from "@/lib/errors";
@@ -19,7 +19,7 @@ export default function AdminCompetitionsPage() {
     queryKey: ["adminCompetitionsList"],
     queryFn: async () => {
       try {
-        const res = await apiClient.get("/api/competitions");
+        const res = await apiClient.get("/api/admin/competitions");
         const list = res.data?.data || res.data;
         return Array.isArray(list) ? list : [];
       } catch {
@@ -40,6 +40,8 @@ export default function AdminCompetitionsPage() {
   const [editName, setEditName] = useState("");
   const [editDesc, setEditDesc] = useState("");
   const [editMaxMember, setEditMaxMember] = useState<number>(5);
+  const [editCertificateUrl, setEditCertificateUrl] = useState("");
+  const [editCertificateEnabled, setEditCertificateEnabled] = useState(false);
   const editMemberLimits = getTeamMemberLimits(editingComp?.slug);
 
   // Create Competition Mutation (POST /api/competitions)
@@ -107,6 +109,10 @@ export default function AdminCompetitionsPage() {
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingComp) return;
+    if (editCertificateEnabled && !editCertificateUrl.trim()) {
+      toast.error("Isi link folder Drive sertifikat sebelum mengaktifkan menu Sertifikat.");
+      return;
+    }
     if (
       !Number.isInteger(editMaxMember) ||
       editMaxMember < editMemberLimits.min ||
@@ -123,6 +129,8 @@ export default function AdminCompetitionsPage() {
         name: editName.trim(),
         description: editDesc.trim(),
         maxMember: editMaxMember,
+        certificateDriveUrl: editCertificateUrl.trim(),
+        certificateEnabled: editCertificateEnabled,
       },
     });
   };
@@ -131,6 +139,8 @@ export default function AdminCompetitionsPage() {
     setEditingComp(comp);
     setEditName(comp.name);
     setEditDesc(comp.description || "");
+    setEditCertificateUrl(comp.certificateDriveUrl || "");
+    setEditCertificateEnabled(Boolean(comp.certificateEnabled));
     const limits = getTeamMemberLimits(comp.slug);
     setEditMaxMember(Math.min(limits.max, Math.max(limits.min, comp.maxMember || limits.max)));
   };
@@ -254,6 +264,12 @@ export default function AdminCompetitionsPage() {
               </div>
 
               <div className="flex items-center gap-3 shrink-0">
+                {c.certificateEnabled && c.certificateDriveUrl && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-0.5 text-xs font-medium text-sky-300">
+                    <Award className="h-3 w-3" />
+                    Sertifikat
+                  </span>
+                )}
                 <span
                   className={`inline-flex items-center rounded-full border border-white/10 bg-white/[0.03] px-3 py-0.5 text-xs font-medium ${
                     c.isActive ? "text-emerald-400" : "text-white/40"
@@ -331,6 +347,53 @@ export default function AdminCompetitionsPage() {
                   onChange={(e) => setEditDesc(e.target.value)}
                   className="w-full bg-card border border-border/80 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-accent resize-none"
                 />
+              </div>
+
+              <div className="rounded-xl border border-border/70 bg-card/60 p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-mono font-semibold uppercase text-text-secondary">
+                    Sertifikat Peserta
+                  </h4>
+                  <p className="mt-1 text-[11px] text-text-secondary leading-relaxed">
+                    Tempel link folder Google Drive berisi PDF sertifikat. Format nama file:
+                    {" "}
+                    <span className="font-mono text-white/70">
+                      Sertifikat_&lt;NamaPeserta&gt;_&lt;NamaKompetisi&gt;.pdf
+                    </span>
+                    . Folder harus dibagikan ke akun Google layanan.
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-medium text-text-secondary">
+                    Link Folder Drive
+                  </label>
+                  <input
+                    type="url"
+                    value={editCertificateUrl}
+                    onChange={(e) => setEditCertificateUrl(e.target.value)}
+                    placeholder="https://drive.google.com/drive/folders/..."
+                    className="w-full bg-card border border-border/80 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-accent"
+                  />
+                </div>
+
+                <label className="flex items-center gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editCertificateEnabled}
+                    onChange={(e) => setEditCertificateEnabled(e.target.checked)}
+                    className="h-4 w-4 rounded border-border bg-card accent-white cursor-pointer"
+                  />
+                  <span className="text-xs text-white/80">
+                    Aktifkan menu Sertifikat di dashboard peserta
+                  </span>
+                </label>
+
+                {editCertificateEnabled && !editCertificateUrl.trim() && (
+                  <p className="text-[11px] text-rose-300">
+                    Isi link folder Drive terlebih dahulu sebelum mengaktifkan.
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-2">

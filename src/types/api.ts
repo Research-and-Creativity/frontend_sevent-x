@@ -45,6 +45,8 @@ export interface Competition {
   prizePool?: string | null;
   twibbonFrameUrl?: string | null;
   twibbonCaption?: string | null;
+  certificateDriveUrl?: string | null;
+  certificateEnabled?: boolean;
   timelines?: Timeline[];
   createdAt: string;
   updatedAt: string;

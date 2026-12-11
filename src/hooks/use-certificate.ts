@@ -1,0 +1,63 @@
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
+
+export interface CertificateStatus {
+  enabled: boolean;
+  competitionName: string | null;
+  teamName: string | null;
+}
+
+export interface CertificateFile {
+  fileId: string;
+  fileName: string;
+}
+
+export interface CertificateMemberResult {
+  memberName: string;
+  status: "available" | "ambiguous" | "missing";
+  files: CertificateFile[];
+}
+
+export interface CertificateSearchResponse {
+  enabled: boolean;
+  competitionName: string;
+  teamName: string;
+  results: CertificateMemberResult[];
+}
+
+// Cek apakah menu Sertifikat aktif untuk kompetisi peserta yang login.
+export function useCertificateStatus() {
+  return useQuery<CertificateStatus>({
+    queryKey: ["certificateStatus"],
+    queryFn: async () => {
+      try {
+        const res = await apiClient.get("/api/certificates/status");
+        const data = res.data?.data ?? res.data;
+        return (
+          data ?? { enabled: false, competitionName: null, teamName: null }
+        );
+      } catch {
+        return { enabled: false, competitionName: null, teamName: null };
+      }
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+// Pencarian sertifikat hanya dijalankan setelah peserta submit query.
+export function useCertificateSearch(query: string) {
+  const trimmed = query.trim();
+
+  return useQuery<CertificateSearchResponse>({
+    queryKey: ["certificateSearch", trimmed],
+    queryFn: async () => {
+      const res = await apiClient.get("/api/certificates/search", {
+        params: { q: trimmed },
+      });
+      return res.data?.data ?? res.data;
+    },
+    enabled: trimmed.length > 0,
+    staleTime: 60 * 1000,
+    retry: false,
+  });
+}
