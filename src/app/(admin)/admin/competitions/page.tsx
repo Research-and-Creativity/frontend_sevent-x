@@ -384,9 +384,9 @@ export default function AdminCompetitionsPage() {
                       <span>{r.memberName}</span>
                       {r.type === "JUARA" && r.rank ? (
                         <span className="text-[10px] text-white/30">Juara {r.rank}</span>
-                      ) : r.type === "FINALIS" ? (
+                      ) : r.type === "FINALIS" && (
                         <span className="text-[10px] text-white/30">Finalis</span>
-                      ) : null}
+                      ) : ""}
                     </li>
                   ))}
                 </ul>
