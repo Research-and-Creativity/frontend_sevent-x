@@ -19,25 +19,14 @@ import { getTeamMemberLimits } from "@/lib/team-member-limits";
 import { apiClient } from "@/lib/api-client";
 import type { Competition } from "@/types/api";
 
-// Style glass yang sama dengan halaman peserta lainnya
-const glass =
-  "relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.025] " +
-  "backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.06)] " +
-  "before:pointer-events-none before:absolute before:inset-0 before:rounded-2xl " +
-  "before:bg-gradient-to-br before:from-white/[0.04] before:to-transparent";
+const card = "rounded-2xl border border-white/10 bg-[#15161A]";
+const actionButton = "h-9 rounded-lg px-4 text-xs font-semibold";
 
-// Tombol pill (list)
-const pillButton = "rounded-full px-5 h-10 text-xs font-semibold shadow-sm";
-
-// Input pill pada modal dark glass
 const modalInput =
-  "h-14 w-full rounded-full border border-white/30 bg-white/[0.03] px-6 text-sm text-white " +
-  "placeholder:text-white/40 focus:outline-none focus:border-[#7D8CFF]/70 transition-colors";
+  "h-11 w-full rounded-lg border border-white/10 bg-[#0E0F12] px-3 text-sm text-white " +
+  "placeholder:text-white/30 focus:outline-none focus:border-white/30 transition-colors";
 
-// Tombol submit pada modal dark glass (putih, glow biru)
-const modalSubmit =
-  "rounded-full bg-white px-8 h-11 text-sm font-bold text-[#2E5CFF] " +
-  "shadow-[0_0_30px_rgba(46,92,255,0.45)] hover:bg-white/90";
+const modalSubmit = "h-9 rounded-lg bg-white px-4 text-xs font-semibold text-[#1B235E] hover:bg-white/90";
 
 // Backend tidak menyimpan logo kompetisi, jadi dipetakan dari slug.
 // Slug yang tidak dikenali memakai logo generik.
@@ -108,6 +97,12 @@ export default function PesertaCompetitionPage() {
     competitionSlug: string;
   } | null>(null);
   const activeMemberLimits = getTeamMemberLimits(activeSlug);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
 
   const openCreate = (slug: string) => {
     const comp = competitions.find((c) => c.slug === slug);
@@ -214,9 +209,9 @@ export default function PesertaCompetitionPage() {
         <Button
           type="button"
           onClick={() => router.push(`/peserta/competition/${competition.slug}`)}
-          className={`${pillButton} bg-white text-[#1B235E] hover:bg-white/90`}
+          className={`${actionButton} bg-white text-[#1B235E] hover:bg-white/90`}
         >
-          Manage your Team
+          Kelola Tim
           <ArrowRight className="ml-1.5 h-4 w-4" />
         </Button>
       );
@@ -231,9 +226,9 @@ export default function PesertaCompetitionPage() {
           type="button"
           disabled
           title="Kamu sudah terdaftar di kompetisi lain"
-          className={`${pillButton} cursor-not-allowed border border-white/10 bg-white/[0.04] text-white/40`}
+          className={`${actionButton} cursor-not-allowed border border-white/10 bg-white/[0.04] text-white/40`}
         >
-          Already in another competition
+          Sudah terdaftar di kompetisi lain
         </Button>
       );
     }
@@ -242,7 +237,6 @@ export default function PesertaCompetitionPage() {
     // window yang dipakai backend (REGISTRATION atau UPLOAD_KARYA) sudah lewat.
     const regTimeline = competition.timelines?.find((t) => t.phase === "REGISTRATION");
     const uploadTimeline = competition.timelines?.find((t) => t.phase === "UPLOAD_KARYA");
-    const now = Date.now();
     const isRegistrationClosed = regTimeline
       ? !isRegistrationWindowOpen(competition, now)
       : false;
@@ -257,7 +251,7 @@ export default function PesertaCompetitionPage() {
         [regTimeline, uploadTimeline]
           .filter((t): t is NonNullable<typeof t> => Boolean(t))
           .reduce((acc, t) => Math.max(acc, new Date(t.endDate).getTime()), 0)
-      ).toLocaleDateString("en-US", {
+      ).toLocaleDateString("id-ID", {
         month: "short",
         day: "numeric",
         year: "numeric",
@@ -267,20 +261,20 @@ export default function PesertaCompetitionPage() {
           <Button
             type="button"
             disabled
-            className={`${pillButton} cursor-not-allowed border border-white/10 bg-white/[0.04] text-white/40 flex items-center gap-2`}
+            className={`${actionButton} cursor-not-allowed border border-white/10 bg-white/[0.04] text-white/40 flex items-center gap-2`}
           >
             <Lock className="h-3.5 w-3.5 text-white/30" />
-            Registration Closed
+            Pendaftaran Ditutup
           </Button>
           <span className="text-xs text-text-secondary">
-            Registration ended on {closedDate}
+            Ditutup pada {closedDate}
           </span>
         </div>
       );
     }
 
     if (regTimeline && isRegistrationNotStarted) {
-      const startDate = new Date(regTimeline.startDate).toLocaleDateString("en-US", {
+      const startDate = new Date(regTimeline.startDate).toLocaleDateString("id-ID", {
         month: "short",
         day: "numeric",
         year: "numeric",
@@ -290,13 +284,13 @@ export default function PesertaCompetitionPage() {
           <Button
             type="button"
             disabled
-            className={`${pillButton} cursor-not-allowed border border-white/10 bg-white/[0.04] text-white/40 flex items-center gap-2`}
+            className={`${actionButton} cursor-not-allowed border border-white/10 bg-white/[0.04] text-white/40 flex items-center gap-2`}
           >
             <Lock className="h-3.5 w-3.5 text-white/30" />
-            Registration Upcoming
+            Pendaftaran Belum Dibuka
           </Button>
           <span className="text-xs text-text-secondary">
-            Opens on {startDate}
+            Dibuka pada {startDate}
           </span>
         </div>
       );
@@ -313,9 +307,9 @@ export default function PesertaCompetitionPage() {
             toast.warning("Lengkapi profil dulu sebelum daftar kompetisi.");
             router.push("/peserta/profile");
           }}
-          className={`${pillButton} border border-white/20 bg-white/[0.05] text-white hover:bg-white/[0.1]`}
+          className={`${actionButton} bg-white text-[#1B235E] hover:bg-white/90`}
         >
-          Complete Profile First
+          Lengkapi Profil Dulu
           <ArrowRight className="ml-1.5 h-4 w-4" />
         </Button>
       );
@@ -329,17 +323,17 @@ export default function PesertaCompetitionPage() {
         <Button
           type="button"
           onClick={() => openCreate(competition.slug)}
-          className={`${pillButton} bg-white text-[#1B235E] hover:bg-white/90`}
+          className={`${actionButton} bg-white text-[#1B235E] hover:bg-white/90`}
         >
           <Plus className="mr-1.5 h-4 w-4" />
-          Create new Team
+          Buat Tim
         </Button>
         <Button
           type="button"
           onClick={() => openJoin(competition.slug)}
-          className={`${pillButton} bg-primary text-white hover:bg-primary-hover`}
+          className={`${actionButton} bg-primary text-white hover:bg-primary-hover`}
         >
-          Join Team
+          Gabung Tim
           <ArrowRight className="ml-1.5 h-4 w-4" />
         </Button>
       </>
@@ -347,74 +341,57 @@ export default function PesertaCompetitionPage() {
   };
 
   return (
-    <div className="relative isolate space-y-6">
-      {/* Blob warna redup di belakang supaya efek blur kaca kelihatan */}
-      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
-        <div className="absolute -top-10 left-[5%] h-72 w-72 rounded-full bg-[#7D8CFF]/15 blur-[110px]" />
-        <div className="absolute top-1/3 right-[0%] h-80 w-80 rounded-full bg-[#8B5CF6]/12 blur-[120px]" />
-        <div className="absolute bottom-0 left-[30%] h-72 w-72 rounded-full bg-[#2A3568]/35 blur-[110px]" />
-      </div>
-
+    <div className="space-y-6">
       {/* Header */}
-      <div className={`${glass} px-6 py-5 lg:px-8 lg:py-6`}>
-        <div>
-          <h1 className="relative font-display text-2xl lg:text-3xl font-bold tracking-tight text-white">
-            Competition
-          </h1>
-          <div className="mt-3 flex flex-wrap gap-2.5">
-            {Object.entries(RULEBOOK_LINKS).map(([slug, r]) => (
-              <a
-                key={slug}
-                href={r.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.05] px-4 py-1.5 text-xs font-semibold text-white hover:bg-white/10 hover:border-white/40 transition-all shadow-sm"
-              >
-                <ExternalLink className="h-3.5 w-3.5 text-[#7D8CFF]" />
-                {r.label}
-              </a>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Instruction */}
-      <div className={`${glass} px-6 py-6 lg:px-8 lg:py-7`}>
-        <h2 className="relative text-center font-display text-xl lg:text-2xl font-bold tracking-tight text-white">
-          Choose your Competition
-        </h2>
-        <p className="relative mx-auto mt-2 max-w-3xl text-center text-sm text-text-secondary">
-          You can pick the competition you want to join and you can create new
-          team or join a team with a code.
+      <div className={`${card} px-6 py-5 lg:px-8 lg:py-6`}>
+        <h1 className="font-display text-2xl font-bold tracking-tight text-white lg:text-3xl">
+          Kompetisi
+        </h1>
+        <p className="mt-1 max-w-2xl text-sm text-text-secondary">
+          Pilih kompetisi, lalu buat tim baru atau bergabung dengan kode tim.
         </p>
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+          {Object.entries(RULEBOOK_LINKS).map(([slug, r]) => (
+            <a
+              key={slug}
+              href={r.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-white/60 transition-colors hover:text-white"
+            >
+              <ExternalLink className="h-3 w-3" />
+              {r.label}
+            </a>
+          ))}
+        </div>
       </div>
 
       {/* Profile gate: clearer than letting the button fail later */}
       {!profileLoading && !profileComplete && (
-        <div className={`${glass} flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between lg:p-8`}>
-          <div className="relative">
+        <div className={`${card} flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between lg:p-8`}>
+          <div>
             <h2 className="font-display text-lg font-bold tracking-tight text-white">
-              Complete your profile first
+              Lengkapi profil dulu
             </h2>
             <p className="mt-1 text-sm text-text-secondary">
-              Still missing: {missingFields.join(", ")}. You need a complete
-              profile before registering for a competition.
+              Masih kurang: {missingFields.join(", ")}. Lengkapi profil sebelum
+              mendaftar kompetisi.
             </p>
           </div>
           <Button
             type="button"
             onClick={() => router.push("/peserta/profile")}
-            className={`${pillButton} shrink-0 bg-white text-[#1B235E] hover:bg-white/90`}
+            className={`${actionButton} shrink-0 bg-white text-[#1B235E] hover:bg-white/90`}
           >
-            Complete Profile
+            Lengkapi Profil
           </Button>
         </div>
       )}
 
       {/* Banner: peserta sudah join kompetisi lain */}
       {joinedCompetitionSlug && (
-        <div className={`${glass} flex flex-col gap-2 p-6 sm:flex-row sm:items-center sm:justify-between lg:p-8`}>
-          <div className="relative">
+        <div className={`${card} flex flex-col gap-2 p-6 sm:flex-row sm:items-center sm:justify-between lg:p-8`}>
+          <div>
             <h2 className="font-display text-lg font-bold tracking-tight text-white">
               Kamu sudah terdaftar
             </h2>
@@ -429,9 +406,9 @@ export default function PesertaCompetitionPage() {
           <Button
             type="button"
             onClick={() => router.push(`/peserta/competition/${joinedCompetitionSlug}`)}
-            className={`${pillButton} shrink-0 bg-white text-[#1B235E] hover:bg-white/90`}
+            className={`${actionButton} shrink-0 bg-white text-[#1B235E] hover:bg-white/90`}
           >
-            Manage your Team
+            Kelola Tim
             <ArrowRight className="ml-1.5 h-4 w-4" />
           </Button>
         </div>
@@ -441,9 +418,9 @@ export default function PesertaCompetitionPage() {
       <div className="space-y-5">
         {isLoading &&
           [0, 1].map((i) => (
-            <div key={i} className={`${glass} p-6 lg:p-8`}>
-              <div className="flex flex-col gap-6 sm:flex-row">
-                <div className="h-40 w-full shrink-0 animate-pulse rounded-xl border border-white/10 bg-white/[0.03] sm:w-40" />
+            <div key={i} className={`${card} p-5 lg:p-6`}>
+              <div className="flex flex-col gap-5 sm:flex-row">
+                <div className="h-36 w-full shrink-0 animate-pulse rounded-xl border border-white/10 bg-white/[0.03] sm:w-36" />
                 <div className="flex-1 space-y-3">
                   <div className="h-6 w-1/2 animate-pulse rounded bg-white/[0.06]" />
                   <div className="h-4 w-full animate-pulse rounded bg-white/[0.04]" />
@@ -454,26 +431,26 @@ export default function PesertaCompetitionPage() {
           ))}
 
         {isError && (
-          <div className={`${glass} px-6 py-10 text-center lg:px-8`}>
-            <p className="relative text-sm text-text-secondary">
+          <div className={`${card} px-6 py-10 text-center`}>
+            <p className="text-sm text-text-secondary">
               Gagal memuat daftar kompetisi. Coba muat ulang halaman.
             </p>
           </div>
         )}
 
         {!isLoading && !isError && competitions.length === 0 && (
-          <div className={`${glass} px-6 py-10 text-center lg:px-8`}>
-            <p className="relative text-sm text-text-secondary">
+          <div className={`${card} px-6 py-10 text-center`}>
+            <p className="text-sm text-text-secondary">
               Belum ada kompetisi yang tersedia.
             </p>
           </div>
         )}
 
         {competitions.map((competition) => (
-          <div key={competition.id} className={`${glass} p-6 lg:p-8`}>
-            <div className="relative flex flex-col gap-6 sm:flex-row">
+          <div key={competition.id} className={`${card} p-5 lg:p-6`}>
+            <div className="flex flex-col gap-5 sm:flex-row">
               {/* Competition logo */}
-              <div className="flex h-40 w-full shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:w-40">
+              <div className="flex h-36 w-full shrink-0 items-center justify-center rounded-xl border border-white/5 bg-white/[0.02] p-4 sm:w-36">
                 <Image
                   src={getCompetitionLogo(competition.slug)}
                   alt={competition.name}
@@ -485,14 +462,14 @@ export default function PesertaCompetitionPage() {
 
               {/* Content */}
               <div className="flex-1">
-                <h3 className="font-display text-xl font-bold uppercase tracking-tight text-white">
+                <h3 className="font-display text-xl font-bold tracking-tight text-white">
                   {competition.name}
                 </h3>
-                <p className="mt-3 text-sm leading-relaxed text-text-secondary">
+                <p className="mt-2 text-sm leading-relaxed text-text-secondary">
                   {competition.description}
                 </p>
 
-                <div className="mt-5 flex flex-wrap gap-3">
+                <div className="mt-4 flex flex-wrap gap-2">
                   {renderActions(competition)}
                 </div>
               </div>
@@ -508,17 +485,17 @@ export default function PesertaCompetitionPage() {
       >
         <DialogContent
           showCloseButton={false}
-          className="max-w-lg rounded-3xl border border-white/20 bg-[#1A1D24]/90 p-8 text-white shadow-[0_0_60px_rgba(125,140,255,0.25)] backdrop-blur-xl"
+          className="rounded-2xl border border-white/10 bg-[#15161A] p-6 text-white sm:max-w-lg sm:p-7"
         >
           <div className="flex items-start justify-between">
-            <DialogTitle className="font-display text-2xl font-extrabold tracking-tight text-white">
-              Create new Team
+            <DialogTitle className="font-display text-xl font-bold tracking-tight text-white">
+              Buat Tim Baru
             </DialogTitle>
             <button
               type="button"
               onClick={closeModal}
-              aria-label="Close"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/30 text-white/60 transition-colors hover:text-white"
+              aria-label="Tutup"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-white/60 transition-colors hover:border-white/20 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -531,12 +508,12 @@ export default function PesertaCompetitionPage() {
               tim, ajak anggota lain dengan kode tim.
             </p>
             <label htmlFor="team-name" className="block text-sm text-white/60">
-              Team Name
+              Nama Tim
             </label>
             <input
               id="team-name"
               type="text"
-              placeholder="Team Name"
+              placeholder="Nama tim"
               value={teamName}
               onChange={(e) => {
                 setTeamName(e.target.value);
@@ -552,7 +529,7 @@ export default function PesertaCompetitionPage() {
                 disabled={createTeamMutation.isPending}
                 className={modalSubmit}
               >
-                {createTeamMutation.isPending ? "Submitting..." : "Submit"}
+                {createTeamMutation.isPending ? "Membuat..." : "Buat Tim"}
               </Button>
             </div>
           </form>
@@ -566,17 +543,17 @@ export default function PesertaCompetitionPage() {
       >
         <DialogContent
           showCloseButton={false}
-          className="max-w-lg rounded-3xl border border-white/20 bg-[#1A1D24]/90 p-8 text-white shadow-[0_0_60px_rgba(125,140,255,0.25)] backdrop-blur-xl"
+          className="rounded-2xl border border-white/10 bg-[#15161A] p-6 text-white sm:max-w-lg sm:p-7"
         >
           <div className="flex items-start justify-between">
-            <DialogTitle className="font-display text-2xl font-extrabold tracking-tight text-white">
-              Join Team
+            <DialogTitle className="font-display text-xl font-bold tracking-tight text-white">
+              Gabung Tim
             </DialogTitle>
             <button
               type="button"
               onClick={closeModal}
-              aria-label="Close"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/30 text-white/60 transition-colors hover:text-white"
+              aria-label="Tutup"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-white/60 transition-colors hover:border-white/20 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -588,12 +565,12 @@ export default function PesertaCompetitionPage() {
               {activeMemberLimits.max} orang termasuk ketua.
             </p>
             <label htmlFor="team-code" className="block text-sm text-white/60">
-              Team Code
+              Kode Tim
             </label>
             <input
               id="team-code"
               type="text"
-              placeholder="Team Code"
+              placeholder="Kode tim"
               value={teamCode}
               onChange={(e) => {
                 setTeamCode(e.target.value.toUpperCase());
@@ -609,7 +586,7 @@ export default function PesertaCompetitionPage() {
                 disabled={joinTeamMutation.isPending}
                 className={modalSubmit}
               >
-                {joinTeamMutation.isPending ? "Joining..." : "Submit"}
+                {joinTeamMutation.isPending ? "Bergabung..." : "Gabung Tim"}
               </Button>
             </div>
           </form>
@@ -623,9 +600,9 @@ export default function PesertaCompetitionPage() {
       >
         <DialogContent
           showCloseButton={false}
-          className="max-w-lg rounded-3xl border border-white/20 bg-[#1A1D24]/90 p-8 text-white shadow-[0_0_60px_rgba(125,140,255,0.25)] backdrop-blur-xl"
+          className="rounded-2xl border border-white/10 bg-[#15161A] p-6 text-white sm:max-w-lg sm:p-7"
         >
-          <DialogTitle className="font-display text-2xl font-extrabold tracking-tight text-white">
+          <DialogTitle className="font-display text-xl font-bold tracking-tight text-white">
             Konfirmasi Kompetisi
           </DialogTitle>
           <p className="mt-3 text-sm text-white/70">
@@ -643,7 +620,7 @@ export default function PesertaCompetitionPage() {
             <Button
               type="button"
               onClick={() => setPendingJoin(null)}
-              className="rounded-full border border-white/30 bg-transparent text-white hover:bg-white/10"
+              className="h-9 rounded-lg border border-white/10 bg-transparent px-4 text-xs font-semibold text-white/70 hover:border-white/20 hover:text-white"
             >
               Batal
             </Button>
@@ -653,7 +630,7 @@ export default function PesertaCompetitionPage() {
               onClick={() => pendingJoin && doJoin(pendingJoin.code)}
               className={modalSubmit}
             >
-              {joinTeamMutation.isPending ? "Joining..." : "Tetap Bergabung"}
+              {joinTeamMutation.isPending ? "Bergabung..." : "Tetap Bergabung"}
             </Button>
           </div>
         </DialogContent>

@@ -2,23 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Award,
-  CheckCircle2,
-  Download,
-  ExternalLink,
-  Eye,
-  FolderOpen,
-  Info,
-  Loader2,
-  Medal,
-  Pencil,
-  Plus,
-  Search,
-  Trophy,
-  X,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ExternalLink, Loader2, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -66,41 +50,6 @@ const certificateTypeLabel = (result: CertificateSearchResult) => {
   if (result.type === "JUARA") return `Juara ${result.rank ?? ""}`.trim();
   return "Peserta";
 };
-
-function Badge({ children, className }: { children: React.ReactNode; className: string }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${className}`}
-    >
-      {children}
-    </span>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  hint,
-  icon: Icon,
-  tone,
-}: {
-  label: string;
-  value: number;
-  hint: string;
-  icon: LucideIcon;
-  tone: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-white/10 bg-[#15161A] p-4">
-      <div className={`flex h-8 w-8 items-center justify-center rounded-full ${tone}`}>
-        <Icon className="h-4 w-4" />
-      </div>
-      <p className="mt-3 font-display text-2xl font-bold text-white">{value}</p>
-      <p className="text-xs text-white/50">{label}</p>
-      <p className="mt-0.5 text-[11px] text-white/30">{hint}</p>
-    </div>
-  );
-}
 
 function RuleRow({ label, example }: { label: string; example: string }) {
   return (
@@ -365,28 +314,29 @@ export default function AdminCompetitionsPage() {
   const certificateSearchActive = showAllCertificates || trimmedCertQuery.length > 0;
   const certificateGroups = Object.entries(certSearchData?.competitions ?? {});
 
+  const summaryMetrics = [
+    { label: "Total Kompetisi", value: totalCompetitions, hint: "Cabang lomba terdaftar" },
+    { label: "Sertifikat Aktif", value: activeCertificates, hint: "Tampil di dashboard peserta" },
+    { label: "Folder Terhubung", value: connectedFolders, hint: "Link Drive sudah diisi" },
+    { label: "Belum Diatur", value: pendingFolders, hint: "Folder sertifikat kosong" },
+  ];
+
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#15161A] p-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-1 flex items-center gap-2 text-white/50">
-            <Medal className="h-4 w-4" />
-            <span className="text-xs font-medium uppercase tracking-wider">
-              Manajemen Kompetisi
-            </span>
-          </div>
           <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
             Kompetisi &amp; Sertifikat
           </h1>
-          <p className="mt-1 text-sm text-white/50">
+          <p className="mt-1 max-w-2xl text-sm text-white/50">
             Kelola cabang kompetisi, batas anggota tim, dan folder sertifikat peserta.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setIsAddOpen(true)}
-          className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#5B6BBF] transition-colors hover:bg-white/90"
+          className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#5B6BBF] transition-colors hover:bg-white/90"
         >
           <Plus className="h-4 w-4" />
           Tambah Kompetisi
@@ -394,51 +344,31 @@ export default function AdminCompetitionsPage() {
       </div>
 
       {/* Ringkasan */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard
-          label="Total Kompetisi"
-          value={totalCompetitions}
-          hint="Cabang lomba terdaftar"
-          icon={Trophy}
-          tone="bg-white/10 text-white"
-        />
-        <StatCard
-          label="Sertifikat Aktif"
-          value={activeCertificates}
-          hint="Menu tampil di dashboard peserta"
-          icon={Award}
-          tone="bg-emerald-400/10 text-emerald-300"
-        />
-        <StatCard
-          label="Folder Terhubung"
-          value={connectedFolders}
-          hint="Link Drive sudah diisi"
-          icon={FolderOpen}
-          tone="bg-sky-400/10 text-sky-300"
-        />
-        <StatCard
-          label="Belum Diatur"
-          value={pendingFolders}
-          hint="Folder sertifikat kosong"
-          icon={Info}
-          tone="bg-amber-400/10 text-amber-300"
-        />
+      <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-white/10 bg-[#15161A] lg:grid-cols-4">
+        {summaryMetrics.map((item, index) => (
+          <div
+            key={item.label}
+            className={`p-4 sm:p-5 ${index % 2 === 1 ? "border-l border-white/10" : ""} ${
+              index >= 2 ? "border-t border-white/10 lg:border-t-0" : ""
+            } ${index > 0 ? "lg:border-l lg:border-white/10" : ""}`}
+          >
+            <p className="text-[11px] font-medium uppercase tracking-wider text-white/40">
+              {item.label}
+            </p>
+            <p className="mt-2 font-display text-2xl font-bold text-white">{item.value}</p>
+            <p className="mt-0.5 text-[11px] text-white/30">{item.hint}</p>
+          </div>
+        ))}
       </div>
 
       {/* Pencarian sertifikat lintas kompetisi */}
       <div className="rounded-2xl border border-white/10 bg-[#15161A] p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <div className="mb-1 flex items-center gap-2 text-white/50">
-              <Search className="h-4 w-4" />
-              <span className="text-xs font-medium uppercase tracking-wider">
-                Verifikasi Sertifikat
-              </span>
-            </div>
             <h2 className="font-display text-lg font-bold text-white">
               Cari Sertifikat Semua Kompetisi
             </h2>
-            <p className="mt-1 text-sm text-white/50">
+            <p className="mt-1 max-w-2xl text-sm text-white/50">
               Cari berdasarkan nama peserta atau kompetisi. File PDF dan PNG ikut ditampilkan.
             </p>
           </div>
@@ -449,9 +379,8 @@ export default function AdminCompetitionsPage() {
               setShowAllCertificates(true);
             }}
             disabled={showAllCertificates}
-            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-white/60 transition-colors hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <FolderOpen className="h-3.5 w-3.5" />
             Tampilkan semua
           </button>
         </div>
@@ -484,18 +413,18 @@ export default function AdminCompetitionsPage() {
         </div>
 
         {certificateSearchActive && (
-          <div className="mt-4 space-y-3">
+          <div className="mt-4">
             {isCertSearchFetching && (
-              <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-sm text-white/60">
+              <div className="flex items-center gap-2 text-sm text-white/50">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Mencari sertifikat...
               </div>
             )}
 
             {!isCertSearchFetching && isCertSearchError && (
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 px-4 py-3 text-sm text-rose-200/90">
+              <p className="text-sm text-rose-300/80">
                 Gagal mencari sertifikat. Pastikan backend terbaru sudah berjalan.
-              </div>
+              </p>
             )}
 
             {!isCertSearchFetching &&
@@ -503,9 +432,9 @@ export default function AdminCompetitionsPage() {
               certSearchData &&
               certSearchData.total === 0 &&
               certSearchData.unrecognizedTotal === 0 && (
-                <div className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-sm text-white/50">
+                <p className="text-sm text-white/50">
                   Tidak ada sertifikat yang cocok dengan pencarian.
-                </div>
+                </p>
               )}
 
             {!isCertSearchFetching &&
@@ -520,129 +449,118 @@ export default function AdminCompetitionsPage() {
                       : ""}
                   </p>
 
-                  {certificateGroups.map(([competitionId, group]) => (
-                    <div
-                      key={competitionId}
-                      className="rounded-xl border border-white/10 bg-white/[0.02] p-4"
-                    >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-semibold text-white">
-                          {group.competitionName}
-                        </h3>
-                        <Badge className="border-white/10 bg-white/[0.03] text-white/50">
-                          {group.results.length} file
-                        </Badge>
-                      </div>
+                  <div className="mt-4 space-y-6">
+                    {certificateGroups.map(([competitionId, group]) => (
+                      <section key={competitionId}>
+                        <div className="flex items-baseline justify-between gap-3">
+                          <h3 className="text-sm font-semibold text-white">
+                            {group.competitionName}
+                          </h3>
+                          <span className="text-xs text-white/40">
+                            {group.results.length + group.unrecognizedFiles.length} file
+                          </span>
+                        </div>
 
-                      {group.results.length > 0 && (
-                        <ul className="mt-3 space-y-2">
-                          {group.results.map((result) => (
-                            <li
-                              key={result.fileId}
-                              className="flex flex-col gap-2 rounded-lg border border-white/10 bg-[#15161A] px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
-                            >
-                              <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <span className="text-sm font-medium text-white">
-                                    {result.memberName}
-                                  </span>
-                                  <Badge
-                                    className={
-                                      result.type === "JUARA"
-                                        ? "border-amber-400/30 bg-amber-400/10 text-amber-300"
-                                        : result.type === "FINALIS"
-                                          ? "border-sky-400/30 bg-sky-400/10 text-sky-300"
-                                          : "border-white/10 bg-white/[0.03] text-white/50"
-                                    }
-                                  >
-                                    {certificateTypeLabel(result)}
-                                  </Badge>
-                                </div>
-                                <p className="mt-0.5 break-all font-mono text-[11px] text-white/40">
-                                  {result.fileName}
-                                </p>
-                              </div>
-                              <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setCertPreview({
-                                      file: { fileId: result.fileId, fileName: result.fileName },
-                                      title: `Sertifikat ${certificateTypeLabel(result)}`,
-                                      subtitle: `${result.memberName} · ${group.competitionName}`,
-                                    })
-                                  }
-                                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-[11px] font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-                                >
-                                  <Eye className="h-3.5 w-3.5" />
-                                  Lihat
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleDownloadCertificate(result.fileId, result.fileName)
-                                  }
-                                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-[11px] font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-                                >
-                                  <Download className="h-3.5 w-3.5" />
-                                  Unduh
-                                </button>
-                              </div>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-
-                      {group.unrecognizedFiles.length > 0 && (
-                        <div className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/5 p-3">
-                          <p className="text-xs font-semibold text-amber-200">
-                            Nama file tidak dikenali
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-amber-100/50">
-                            Perbaiki penamaan agar peserta bisa menemukan sertifikatnya.
-                          </p>
-                          <ul className="mt-2 space-y-1.5">
-                            {group.unrecognizedFiles.map((file) => (
+                        {group.results.length > 0 && (
+                          <ul className="mt-2 divide-y divide-white/5 border-t border-white/5">
+                            {group.results.map((result) => (
                               <li
-                                key={file.fileId}
-                                className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"
+                                key={result.fileId}
+                                className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between"
                               >
-                                <span className="break-all font-mono text-[11px] text-amber-100/70">
-                                  {file.fileName}
-                                </span>
-                                <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                                    <span className="text-sm text-white">{result.memberName}</span>
+                                    <span
+                                      className={`text-[11px] ${
+                                        result.type === "JUARA" ? "text-[#A9B7FF]" : "text-white/40"
+                                      }`}
+                                    >
+                                      {certificateTypeLabel(result)}
+                                    </span>
+                                  </div>
+                                  <p className="mt-0.5 break-all font-mono text-[11px] text-white/30">
+                                    {result.fileName}
+                                  </p>
+                                </div>
+                                <div className="flex shrink-0 items-center gap-3 self-start text-[11px] sm:self-auto">
                                   <button
                                     type="button"
                                     onClick={() =>
                                       setCertPreview({
-                                        file: { fileId: file.fileId, fileName: file.fileName },
-                                        title: "File tidak dikenali",
-                                        subtitle: `${group.competitionName} · ${file.fileName}`,
+                                        file: { fileId: result.fileId, fileName: result.fileName },
+                                        title: `Sertifikat ${certificateTypeLabel(result)}`,
+                                        subtitle: `${result.memberName} · ${group.competitionName}`,
                                       })
                                     }
-                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-400/30 px-3 py-1 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-amber-400/10"
+                                    className="cursor-pointer text-white/50 transition-colors hover:text-white"
                                   >
-                                    <Eye className="h-3 w-3" />
                                     Lihat
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      handleDownloadCertificate(file.fileId, file.fileName)
+                                      handleDownloadCertificate(result.fileId, result.fileName)
                                     }
-                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-400/30 px-3 py-1 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-amber-400/10"
+                                    className="cursor-pointer text-white/50 transition-colors hover:text-white"
                                   >
-                                    <Download className="h-3 w-3" />
                                     Unduh
                                   </button>
                                 </div>
                               </li>
                             ))}
                           </ul>
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                        )}
+
+                        {group.unrecognizedFiles.length > 0 && (
+                          <div className="mt-3 border-l border-white/10 pl-3">
+                            <p className="text-xs font-medium text-white/60">
+                              Nama file tidak dikenali
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-white/30">
+                              Perbaiki penamaan agar peserta bisa menemukan sertifikatnya.
+                            </p>
+                            <ul className="mt-2 space-y-1.5">
+                              {group.unrecognizedFiles.map((file) => (
+                                <li
+                                  key={file.fileId}
+                                  className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"
+                                >
+                                  <span className="break-all font-mono text-[11px] text-white/40">
+                                    {file.fileName}
+                                  </span>
+                                  <div className="flex shrink-0 items-center gap-3 self-start text-[11px] sm:self-auto">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setCertPreview({
+                                          file: { fileId: file.fileId, fileName: file.fileName },
+                                          title: "File tidak dikenali",
+                                          subtitle: `${group.competitionName} · ${file.fileName}`,
+                                        })
+                                      }
+                                      className="cursor-pointer text-white/50 transition-colors hover:text-white"
+                                    >
+                                      Lihat
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleDownloadCertificate(file.fileId, file.fileName)
+                                      }
+                                      className="cursor-pointer text-white/50 transition-colors hover:text-white"
+                                    >
+                                      Unduh
+                                    </button>
+                                  </div>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </section>
+                    ))}
+                  </div>
                 </>
               )}
           </div>
@@ -651,11 +569,9 @@ export default function AdminCompetitionsPage() {
 
       {/* Daftar kompetisi */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-display text-lg font-bold text-white">Daftar Kompetisi</h2>
-          <span className="text-xs text-white/40">
-            {totalCompetitions} kompetisi
-          </span>
+          <span className="text-xs text-white/40">{totalCompetitions} kompetisi</span>
         </div>
 
         {isLoading ? (
@@ -664,29 +580,28 @@ export default function AdminCompetitionsPage() {
             Memuat daftar kompetisi...
           </div>
         ) : isError ? (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/5 p-10 text-center">
-            <p className="text-sm text-rose-200/90">
+          <div className="rounded-2xl border border-white/10 bg-[#15161A] p-10 text-center">
+            <p className="text-sm text-rose-300/80">
               Gagal memuat daftar kompetisi. Pastikan backend terbaru sudah berjalan.
             </p>
             <button
               type="button"
               onClick={() => refetch()}
-              className="cursor-pointer rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+              className="mt-4 cursor-pointer rounded-lg border border-white/10 px-4 py-2 text-xs font-medium text-white/60 transition-colors hover:border-white/20 hover:text-white"
             >
               Coba Lagi
             </button>
           </div>
         ) : competitions.length === 0 ? (
           <div className="rounded-2xl border border-white/10 bg-[#15161A] p-10 text-center">
-            <Medal className="mx-auto h-8 w-8 text-white/30" />
-            <p className="mt-3 text-sm text-white/70">Belum ada kompetisi.</p>
+            <p className="text-sm text-white/70">Belum ada kompetisi.</p>
             <p className="mt-1 text-xs text-white/40">
               Tambahkan cabang kompetisi pertama untuk mulai mengatur sertifikat.
             </p>
             <button
               type="button"
               onClick={() => setIsAddOpen(true)}
-              className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-semibold text-[#5B6BBF] transition-colors hover:bg-white/90"
+              className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs font-semibold text-[#5B6BBF] transition-colors hover:bg-white/90"
             >
               <Plus className="h-4 w-4" />
               Tambah Kompetisi
@@ -696,67 +611,51 @@ export default function AdminCompetitionsPage() {
           <div className="space-y-3">
             {competitions.map((comp) => {
               const limits = getTeamMemberLimits(comp.slug);
-              const certificateActive = Boolean(
-                comp.certificateEnabled && comp.certificateDriveUrl,
-              );
+              const certificateStatus = !comp.certificateDriveUrl
+                ? "Folder sertifikat belum diatur"
+                : comp.certificateEnabled
+                  ? "Sertifikat aktif"
+                  : "Sertifikat nonaktif";
 
               return (
                 <div
                   key={comp.id || comp.slug}
-                  className="rounded-2xl border border-white/10 bg-[#15161A] p-5 sm:p-6"
+                  className="rounded-2xl border border-white/10 bg-[#15161A] p-5"
                 >
-                  <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                    <div className="min-w-0 space-y-2.5">
-                      <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                         <h3 className="font-display text-lg font-bold text-white">{comp.name}</h3>
-                        <Badge className="border-white/10 bg-white/[0.03] font-mono text-white/50">
-                          {comp.slug}
-                        </Badge>
-                        {comp.isActive ? (
-                          <Badge className="border-emerald-400/30 bg-emerald-400/10 text-emerald-300">
-                            <CheckCircle2 className="h-3 w-3" />
-                            Aktif
-                          </Badge>
-                        ) : (
-                          <Badge className="border-white/10 bg-white/[0.03] text-white/40">
-                            Nonaktif
-                          </Badge>
-                        )}
-                        {certificateActive && (
-                          <Badge className="border-sky-400/30 bg-sky-400/10 text-sky-300">
-                            <Award className="h-3 w-3" />
-                            Sertifikat Aktif
-                          </Badge>
-                        )}
-                      </div>
-
-                      <p className="text-sm text-white/50">
-                        {comp.description || "Tidak ada deskripsi."}
-                      </p>
-
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/40">
-                        <span>Maks {comp.maxMember} anggota</span>
-                        <span>
-                          Aturan {limits.min}–{limits.max} anggota
+                        <span className="font-mono text-[11px] text-white/30">{comp.slug}</span>
+                        <span className="inline-flex items-center gap-1.5 text-[11px] text-white/40">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              comp.isActive ? "bg-success" : "bg-white/20"
+                            }`}
+                          />
+                          {comp.isActive ? "Aktif" : "Nonaktif"}
                         </span>
                       </div>
 
-                      {comp.certificateDriveUrl ? (
+                      <p className="mt-2 text-sm text-white/50">
+                        {comp.description || "Tidak ada deskripsi."}
+                      </p>
+
+                      <p className="mt-2 text-xs text-white/40">
+                        Maks {comp.maxMember} anggota · Aturan {limits.min}–{limits.max} anggota ·{" "}
+                        {certificateStatus}
+                      </p>
+
+                      {comp.certificateDriveUrl && (
                         <a
                           href={comp.certificateDriveUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs text-sky-300 transition-colors hover:text-sky-200"
+                          className="mt-2 inline-flex items-center gap-1.5 text-xs text-white/50 transition-colors hover:text-white"
                         >
-                          <FolderOpen className="h-3.5 w-3.5" />
-                          Folder sertifikat terhubung
+                          Buka folder sertifikat
                           <ExternalLink className="h-3 w-3" />
                         </a>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 text-xs text-white/40">
-                          <FolderOpen className="h-3.5 w-3.5" />
-                          Folder sertifikat belum diatur
-                        </span>
                       )}
                     </div>
 
@@ -764,17 +663,15 @@ export default function AdminCompetitionsPage() {
                       <button
                         type="button"
                         onClick={() => openEditModal(comp)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                        className="cursor-pointer rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-white/60 transition-colors hover:border-white/20 hover:text-white"
                       >
-                        <Pencil className="h-3.5 w-3.5" />
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => openCertificateModal(comp)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#5B6BBF] transition-colors hover:bg-white/90"
+                        className="cursor-pointer rounded-lg bg-white px-3 py-2 text-xs font-semibold text-[#5B6BBF] transition-colors hover:bg-white/90"
                       >
-                        <Award className="h-3.5 w-3.5" />
                         Atur Sertifikat
                       </button>
                     </div>
@@ -790,11 +687,11 @@ export default function AdminCompetitionsPage() {
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent
           showCloseButton={false}
-          className="rounded-3xl border border-white/20 bg-[#1A1D24]/95 p-6 text-white shadow-[0_0_60px_rgba(125,140,255,0.25)] backdrop-blur-xl sm:max-w-2xl sm:p-8"
+          className="rounded-2xl border border-white/10 bg-[#15161A] p-6 text-white sm:max-w-2xl sm:p-8"
         >
           <div className="flex items-start justify-between gap-4">
             <div>
-              <DialogTitle className="font-display text-2xl font-extrabold tracking-tight text-white">
+              <DialogTitle className="font-display text-xl font-bold tracking-tight text-white">
                 Tambah Kompetisi
               </DialogTitle>
               <DialogDescription className="mt-1 text-sm text-white/60">
@@ -805,7 +702,7 @@ export default function AdminCompetitionsPage() {
               type="button"
               onClick={() => setIsAddOpen(false)}
               aria-label="Tutup"
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 text-white/60 transition-colors hover:text-white"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 text-white/60 transition-colors hover:border-white/20 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -885,14 +782,14 @@ export default function AdminCompetitionsPage() {
               <button
                 type="button"
                 onClick={() => setIsAddOpen(false)}
-                className="cursor-pointer rounded-full border border-white/20 px-5 py-2.5 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                className="cursor-pointer rounded-lg border border-white/10 px-4 py-2.5 text-xs font-medium text-white/60 transition-colors hover:border-white/20 hover:text-white"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={createMutation.isPending}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#5B6BBF] transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs font-semibold text-[#5B6BBF] transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                 {createMutation.isPending ? "Menyimpan..." : "Tambah Kompetisi"}
@@ -911,11 +808,11 @@ export default function AdminCompetitionsPage() {
       >
         <DialogContent
           showCloseButton={false}
-          className="rounded-3xl border border-white/20 bg-[#1A1D24]/95 p-6 text-white shadow-[0_0_60px_rgba(125,140,255,0.25)] backdrop-blur-xl sm:max-w-lg sm:p-8"
+          className="rounded-2xl border border-white/10 bg-[#15161A] p-6 text-white sm:max-w-lg sm:p-8"
         >
           <div className="flex items-start justify-between gap-4">
             <div>
-              <DialogTitle className="font-display text-2xl font-extrabold tracking-tight text-white">
+              <DialogTitle className="font-display text-xl font-bold tracking-tight text-white">
                 Edit Kompetisi
               </DialogTitle>
               <DialogDescription className="mt-1 text-sm text-white/60">
@@ -926,7 +823,7 @@ export default function AdminCompetitionsPage() {
               type="button"
               onClick={() => setEditingComp(null)}
               aria-label="Tutup"
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 text-white/60 transition-colors hover:text-white"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 text-white/60 transition-colors hover:border-white/20 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -974,14 +871,14 @@ export default function AdminCompetitionsPage() {
               <button
                 type="button"
                 onClick={() => setEditingComp(null)}
-                className="cursor-pointer rounded-full border border-white/20 px-5 py-2.5 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                className="cursor-pointer rounded-lg border border-white/10 px-4 py-2.5 text-xs font-medium text-white/60 transition-colors hover:border-white/20 hover:text-white"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={editMutation.isPending}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#5B6BBF] transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs font-semibold text-[#5B6BBF] transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {editMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                 {editMutation.isPending ? "Menyimpan..." : "Simpan Perubahan"}
@@ -1000,11 +897,11 @@ export default function AdminCompetitionsPage() {
       >
         <DialogContent
           showCloseButton={false}
-          className="rounded-3xl border border-white/20 bg-[#1A1D24]/95 p-6 text-white shadow-[0_0_60px_rgba(125,140,255,0.25)] backdrop-blur-xl sm:max-w-xl sm:p-8"
+          className="rounded-2xl border border-white/10 bg-[#15161A] p-6 text-white sm:max-w-xl sm:p-8"
         >
           <div className="flex items-start justify-between gap-4">
             <div>
-              <DialogTitle className="font-display text-2xl font-extrabold tracking-tight text-white">
+              <DialogTitle className="font-display text-xl font-bold tracking-tight text-white">
                 Atur Sertifikat
               </DialogTitle>
               <DialogDescription className="mt-1 text-sm text-white/60">
@@ -1015,7 +912,7 @@ export default function AdminCompetitionsPage() {
               type="button"
               onClick={() => setCertComp(null)}
               aria-label="Tutup"
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 text-white/60 transition-colors hover:text-white"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 text-white/60 transition-colors hover:border-white/20 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -1035,9 +932,7 @@ export default function AdminCompetitionsPage() {
                 aria-checked={certEnabled}
                 onClick={() => setCertEnabled((value) => !value)}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
-                  certEnabled
-                    ? "border-emerald-400/50 bg-emerald-500/80"
-                    : "border-white/20 bg-white/10"
+                  certEnabled ? "border-primary bg-primary" : "border-white/15 bg-white/10"
                 }`}
               >
                 <span
@@ -1050,23 +945,20 @@ export default function AdminCompetitionsPage() {
 
             <div className="space-y-1.5">
               <label className={labelClass}>Link Folder Google Drive</label>
-              <div className="relative">
-                <FolderOpen className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
-                <input
-                  type="url"
-                  value={certUrl}
-                  onChange={(e) => setCertUrl(e.target.value)}
-                  placeholder="https://drive.google.com/drive/folders/..."
-                  required={certEnabled}
-                  className={`${inputClass} pl-10`}
-                />
-              </div>
+              <input
+                type="url"
+                value={certUrl}
+                onChange={(e) => setCertUrl(e.target.value)}
+                placeholder="https://drive.google.com/drive/folders/..."
+                required={certEnabled}
+                className={inputClass}
+              />
               {certUrl && /^https?:\/\//i.test(certUrl) ? (
                 <a
                   href={certUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs text-sky-300 transition-colors hover:text-sky-200"
+                  className="inline-flex items-center gap-1.5 text-xs text-white/60 transition-colors hover:text-white"
                 >
                   Buka folder Drive
                   <ExternalLink className="h-3 w-3" />
@@ -1080,10 +972,9 @@ export default function AdminCompetitionsPage() {
             </div>
 
             <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/60">
-                <Info className="h-3.5 w-3.5" />
+              <p className="text-xs font-semibold uppercase tracking-wider text-white/60">
                 Format Nama File
-              </div>
+              </p>
               <RuleRow label="Peserta" example="Sertifikat_<Nama>_<Kompetisi>.pdf / .png" />
               <RuleRow
                 label="Finalis"
@@ -1103,14 +994,14 @@ export default function AdminCompetitionsPage() {
               <button
                 type="button"
                 onClick={() => setCertComp(null)}
-                className="cursor-pointer rounded-full border border-white/20 px-5 py-2.5 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                className="cursor-pointer rounded-lg border border-white/10 px-4 py-2.5 text-xs font-medium text-white/60 transition-colors hover:border-white/20 hover:text-white"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={certificateMutation.isPending}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#5B6BBF] transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs font-semibold text-[#5B6BBF] transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {certificateMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                 {certificateMutation.isPending ? "Menyimpan..." : "Simpan Pengaturan"}
