@@ -1,23 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import {
-  AlertCircle,
-  Award,
-  Download,
-  Eye,
-  ExternalLink,
-  Loader2,
-  Search,
-  X,
-} from "lucide-react";
+import { useState } from "react";
+import { AlertCircle, Award, Download, Eye, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  CertificatePreviewDialog,
+  resolveCertificateMimeType,
+} from "@/components/shared/certificate-preview-dialog";
 import { apiClient } from "@/lib/api-client";
 import { getErrorMessageWithDefault } from "@/lib/errors";
 import { useCertificateSearch } from "@/hooks/use-certificate";
@@ -32,19 +21,6 @@ type PreviewTarget = {
   label: string;
   memberName: string;
 };
-
-// Tipe blob dari response lebih akurat daripada menebak dari ekstensi,
-// tapi tetap ada fallback untuk response tanpa content-type.
-function resolveMimeType(contentType: unknown, fileName: string) {
-  const header = String(contentType ?? "")
-    .split(";")[0]
-    .trim()
-    .toLowerCase();
-  if (header && header !== "application/octet-stream" && header !== "binary/octet-stream") {
-    return header;
-  }
-  return fileName.toLowerCase().endsWith(".png") ? "image/png" : "application/pdf";
-}
 
 function CertificateRow({
   item,
@@ -165,63 +141,11 @@ export default function CertificatePage() {
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [previewMime, setPreviewMime] = useState<string | null>(null);
-  const [previewError, setPreviewError] = useState("");
-  const [isPreviewLoading, setIsPreviewLoading] = useState(false);
-  const previewUrlRef = useRef<string | null>(null);
-  const previewRequestRef = useRef(0);
 
   const { data, isFetching, isError, error } = useCertificateSearch(submittedQuery);
 
-  const setPreviewObjectUrl = (url: string | null) => {
-    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
-    previewUrlRef.current = url;
-    setPreviewUrl(url);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
-    };
-  }, []);
-
-  const closePreview = () => {
-    previewRequestRef.current += 1;
-    setPreviewTarget(null);
-    setPreviewError("");
-    setIsPreviewLoading(false);
-    setPreviewMime(null);
-    setPreviewObjectUrl(null);
-  };
-
-  const openPreview = async (target: PreviewTarget) => {
-    const requestId = previewRequestRef.current + 1;
-    previewRequestRef.current = requestId;
-    setPreviewTarget(target);
-    setPreviewError("");
-    setPreviewMime(null);
-    setPreviewObjectUrl(null);
-    setIsPreviewLoading(true);
-
-    try {
-      const res = await apiClient.get(`/api/certificates/${target.file.fileId}/download`, {
-        responseType: "blob",
-      });
-      if (previewRequestRef.current !== requestId) return;
-
-      const mimeType = resolveMimeType(res.headers["content-type"], target.file.fileName);
-      setPreviewMime(mimeType);
-      setPreviewObjectUrl(URL.createObjectURL(new Blob([res.data], { type: mimeType })));
-    } catch (previewLoadError) {
-      if (previewRequestRef.current !== requestId) return;
-      setPreviewError(
-        getErrorMessageWithDefault(previewLoadError, "Gagal membuka sertifikat. Coba lagi."),
-      );
-    } finally {
-      if (previewRequestRef.current === requestId) setIsPreviewLoading(false);
-    }
-  };
+  const openPreview = (target: PreviewTarget) => setPreviewTarget(target);
+  const closePreview = () => setPreviewTarget(null);
 
   const handleSearch = (event: React.FormEvent) => {
     event.preventDefault();
@@ -239,7 +163,7 @@ export default function CertificatePage() {
       const res = await apiClient.get(`/api/certificates/${file.fileId}/download`, {
         responseType: "blob",
       });
-      const mimeType = resolveMimeType(res.headers["content-type"], file.fileName);
+      const mimeType = resolveCertificateMimeType(res.headers["content-type"], file.fileName);
       const blob = new Blob([res.data], { type: mimeType });
       const url = window.URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -258,10 +182,6 @@ export default function CertificatePage() {
       setDownloadingFileId(null);
     }
   };
-
-  const isImagePreview =
-    previewMime?.startsWith("image/") ||
-    Boolean(previewTarget?.file.fileName.toLowerCase().endsWith(".png"));
 
   return (
     <div className="p-6">
@@ -357,113 +277,18 @@ export default function CertificatePage() {
           </div>
         </div>
       )}
-      <Dialog
-        open={Boolean(previewTarget)}
-        onOpenChange={(open) => {
-          if (!open) closePreview();
-        }}
-      >
-        <DialogContent
-          showCloseButton={false}
-          className="max-h-[90vh] gap-0 overflow-y-auto rounded-2xl border border-white/10 bg-[#15161A] p-0 text-white ring-0 shadow-[0_24px_80px_rgba(0,0,0,0.65)] sm:max-w-4xl"
-        >
-          <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
-            <div className="min-w-0">
-              <DialogTitle className="font-display text-lg font-bold text-white">
-                {previewTarget?.label ?? "Pratinjau Sertifikat"}
-              </DialogTitle>
-              <DialogDescription className="mt-1 truncate text-xs text-white/50">
-                {previewTarget
-                  ? `${previewTarget.memberName} · ${previewTarget.file.fileName}`
-                  : ""}
-              </DialogDescription>
-            </div>
-            <button
-              type="button"
-              onClick={closePreview}
-              aria-label="Tutup pratinjau"
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 text-white/60 transition-colors hover:border-white/30 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="bg-[#0E0F12] px-4 py-4 sm:px-5">
-            {isPreviewLoading ? (
-              <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 text-white/50">
-                <Loader2 className="h-6 w-6 animate-spin" />
-                <p className="text-sm">Menyiapkan pratinjau...</p>
-              </div>
-            ) : previewError ? (
-              <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 px-6 text-center">
-                <AlertCircle className="h-7 w-7 text-rose-300" />
-                <p className="text-sm text-rose-200/90">{previewError}</p>
-                {previewTarget && (
-                  <button
-                    type="button"
-                    onClick={() => openPreview(previewTarget)}
-                    className="cursor-pointer rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-                  >
-                    Coba lagi
-                  </button>
-                )}
-              </div>
-            ) : previewUrl ? (
-              isImagePreview ? (
-                <div className="flex justify-center">
-                  {/* Blob URL pratinjau tidak bisa dioptimasi next/image. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={previewUrl}
-                    alt={`Sertifikat ${previewTarget?.memberName ?? ""}`}
-                    className="max-h-[52vh] w-auto max-w-full rounded-lg object-contain sm:max-h-[68vh]"
-                  />
-                </div>
-              ) : (
-                <iframe
-                  src={previewUrl}
-                  title={`Sertifikat ${previewTarget?.memberName ?? ""}`}
-                  className="h-[52vh] min-h-[260px] w-full rounded-lg border border-white/10 bg-white sm:h-[68vh]"
-                />
-              )
-            ) : null}
-          </div>
-
-          <div className="flex flex-col gap-3 border-t border-white/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <p className="text-[11px] text-white/40">
-              Pratinjau langsung dari folder sertifikat panitia.
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              {previewUrl && (
-                <a
-                  href={previewUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  Buka tab baru
-                </a>
-              )}
-              {previewTarget && (
-                <button
-                  type="button"
-                  onClick={() => handleDownload(previewTarget.file)}
-                  disabled={downloadingFileId === previewTarget.file.fileId}
-                  className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-black transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {downloadingFileId === previewTarget.file.fileId ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Download className="h-3.5 w-3.5" />
-                  )}
-                  Download
-                </button>
-              )}
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <CertificatePreviewDialog
+        key={previewTarget?.file.fileId ?? "closed"}
+        file={previewTarget?.file ?? null}
+        title={previewTarget?.label}
+        subtitle={
+          previewTarget
+            ? `${previewTarget.memberName} · ${previewTarget.file.fileName}`
+            : undefined
+        }
+        downloadBase="/api/certificates"
+        onClose={closePreview}
+      />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
+  Eye,
   FolderOpen,
   Info,
   Loader2,
@@ -26,6 +27,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { apiClient } from "@/lib/api-client";
+import {
+  CertificatePreviewDialog,
+  resolveCertificateMimeType,
+} from "@/components/shared/certificate-preview-dialog";
 import { getErrorMessageWithDefault } from "@/lib/errors";
 import { getTeamMemberLimits } from "@/lib/team-member-limits";
 import type { Competition } from "@/types/api";
@@ -164,6 +169,12 @@ export default function AdminCompetitionsPage() {
     enabled: showAllCertificates || trimmedCertQuery.length > 0,
     staleTime: 30 * 1000,
   });
+
+  const [certPreview, setCertPreview] = useState<{
+    file: { fileId: string; fileName: string };
+    title: string;
+    subtitle: string;
+  } | null>(null);
 
   const createMutation = useMutation({
     mutationFn: async (payload: {
@@ -330,7 +341,8 @@ export default function AdminCompetitionsPage() {
       const res = await apiClient.get(`/api/admin/certificates/${fileId}/download`, {
         responseType: "blob",
       });
-      const objectUrl = URL.createObjectURL(res.data);
+      const mimeType = resolveCertificateMimeType(res.headers["content-type"], fileName);
+      const objectUrl = URL.createObjectURL(new Blob([res.data], { type: mimeType }));
       const link = document.createElement("a");
       link.href = objectUrl;
       link.download = fileName;
@@ -550,16 +562,32 @@ export default function AdminCompetitionsPage() {
                                   {result.fileName}
                                 </p>
                               </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleDownloadCertificate(result.fileId, result.fileName)
-                                }
-                                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-full border border-white/20 px-3 py-1.5 text-[11px] font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white sm:self-auto"
-                              >
-                                <Download className="h-3.5 w-3.5" />
-                                Unduh
-                              </button>
+                              <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setCertPreview({
+                                      file: { fileId: result.fileId, fileName: result.fileName },
+                                      title: `Sertifikat ${certificateTypeLabel(result)}`,
+                                      subtitle: `${result.memberName} · ${group.competitionName}`,
+                                    })
+                                  }
+                                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-[11px] font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                                >
+                                  <Eye className="h-3.5 w-3.5" />
+                                  Lihat
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleDownloadCertificate(result.fileId, result.fileName)
+                                  }
+                                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-[11px] font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                                >
+                                  <Download className="h-3.5 w-3.5" />
+                                  Unduh
+                                </button>
+                              </div>
                             </li>
                           ))}
                         </ul>
@@ -582,16 +610,32 @@ export default function AdminCompetitionsPage() {
                                 <span className="break-all font-mono text-[11px] text-amber-100/70">
                                   {file.fileName}
                                 </span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleDownloadCertificate(file.fileId, file.fileName)
-                                  }
-                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-full border border-amber-400/30 px-3 py-1 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-amber-400/10 sm:self-auto"
-                                >
-                                  <Download className="h-3 w-3" />
-                                  Unduh
-                                </button>
+                                <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setCertPreview({
+                                        file: { fileId: file.fileId, fileName: file.fileName },
+                                        title: "File tidak dikenali",
+                                        subtitle: `${group.competitionName} · ${file.fileName}`,
+                                      })
+                                    }
+                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-400/30 px-3 py-1 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-amber-400/10"
+                                  >
+                                    <Eye className="h-3 w-3" />
+                                    Lihat
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleDownloadCertificate(file.fileId, file.fileName)
+                                    }
+                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-400/30 px-3 py-1 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-amber-400/10"
+                                  >
+                                    <Download className="h-3 w-3" />
+                                    Unduh
+                                  </button>
+                                </div>
                               </li>
                             ))}
                           </ul>
@@ -1075,6 +1119,16 @@ export default function AdminCompetitionsPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <CertificatePreviewDialog
+        key={certPreview?.file.fileId ?? "closed"}
+        file={certPreview?.file ?? null}
+        title={certPreview?.title}
+        subtitle={certPreview?.subtitle}
+        downloadBase="/api/admin/certificates"
+        footnote="Pratinjau file langsung dari folder Drive kompetisi."
+        onClose={() => setCertPreview(null)}
+      />
     </div>
   );
 }
