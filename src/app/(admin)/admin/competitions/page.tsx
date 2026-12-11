@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -97,21 +96,6 @@ export default function AdminCompetitionsPage() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: searchData, isLoading: isSearchLoading, isError: isSearchError } = useQuery<
-    { total: number; competitions: Record<string, { competitionName: string; results: any[] }> } | null,
-    Error
-  >({
-    queryKey: ["adminCertificatesSearch", searchQuery],
-    enabled: !!searchQuery,
-    queryFn: async () => {
-      const res = await apiClient.get("/api/admin/certificates/search", {
-        params: { q: searchQuery },
-      });
-      return res.data?.data || null;
-    },
-    staleTime: 5 * 60 * 1000,
-  });
-
   // State tambah kompetisi
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [newCompName, setNewCompName] = useState("");
@@ -131,13 +115,6 @@ export default function AdminCompetitionsPage() {
   const [certComp, setCertComp] = useState<Competition | null>(null);
   const [certUrl, setCertUrl] = useState("");
   const [certEnabled, setCertEnabled] = useState(false);
-
-// State search sertifikat admin
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<
-    | { competitionName: string; results: any[] }[]
-    | null
-  >(null);
 
   const createMutation = useMutation({
     mutationFn: async (payload: {
@@ -363,48 +340,6 @@ export default function AdminCompetitionsPage() {
           hint="Folder sertifikat kosong"
           icon={Info}
           tone="bg-amber-400/10 text-amber-300"
-        />
-      </div>
-
-      {/* Hasil Search Sertifikat */}
-      {searchQuery && !isSearchLoading && !isSearchError && searchResults?.length > 0 && (
-        <div className="rounded-2xl border border-white/10 bg-[#15161A] p-6 mt-4">
-          <h3 className="font-display text-xl font-bold text-white mb-3">Hasil Pencarian</h3>
-          <p className="text-sm text-white/50 mb-3">
-            Ditemukan <strong className="text-white">{searchResults.length}</strong> hasil untuk "<strong className="text-white">{searchQuery}</strong>".
-          </p>
-          <div className="space-y-3 max-h-80 overflow-y-auto">
-            {searchResults.map((comp) => (
-              <div key={comp.competitionName} className="rounded-xl border border-white/10 bg-[#15161A] p-4">
-                <h4 className="font-display font-medium text-white">{comp.competitionName}</h4>
-                <ul className="text-xs text-white/50 space-y-1">
-                  {comp.results.map((r) => (
-                    <li key={r.fileId} className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-white/20"></span>
-                      <span>{r.memberName}</span>
-                      {r.type === "JUARA" && r.rank ? (
-                        <span className="text-[10px] text-white/30">Juara {r.rank}</span>
-                      ) : r.type === "FINALIS" && (
-                        <span className="text-[10px] text-white/30">Finalis</span>
-                      ) : ""}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Search Sertifikat Admin */}
-      <div className="mb-4">
-        <label className={labelClass}>Cari Sertifikat</label>
-        <input
-          type="text"
-          placeholder="Cari nama peserta atau nama kompetisi..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className={inputClass}
         />
       </div>
 
