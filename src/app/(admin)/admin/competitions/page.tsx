@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Award,
   CheckCircle2,
+  Download,
   ExternalLink,
   FolderOpen,
   Info,
@@ -12,6 +13,7 @@ import {
   Medal,
   Pencil,
   Plus,
+  Search,
   Trophy,
   X,
 } from "lucide-react";
@@ -33,6 +35,32 @@ const inputClass =
 const textareaClass =
   "w-full resize-none rounded-xl border border-white/20 bg-[#15161A] px-4 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/50";
 const labelClass = "block text-xs font-medium text-white/70";
+
+type CertificateSearchResult = {
+  memberName: string;
+  type: "PESERTA" | "FINALIS" | "JUARA";
+  rank: number | null;
+  fileName: string;
+  fileId: string;
+};
+
+type CertificateSearchCompetition = {
+  competitionName: string;
+  results: CertificateSearchResult[];
+  unrecognizedFiles: Array<{ fileName: string; fileId: string }>;
+};
+
+type CertificateSearchResponse = {
+  total: number;
+  unrecognizedTotal: number;
+  competitions: Record<string, CertificateSearchCompetition>;
+};
+
+const certificateTypeLabel = (result: CertificateSearchResult) => {
+  if (result.type === "FINALIS") return "Finalis";
+  if (result.type === "JUARA") return `Juara ${result.rank ?? ""}`.trim();
+  return "Peserta";
+};
 
 function Badge({ children, className }: { children: React.ReactNode; className: string }) {
   return (
@@ -115,6 +143,27 @@ export default function AdminCompetitionsPage() {
   const [certComp, setCertComp] = useState<Competition | null>(null);
   const [certUrl, setCertUrl] = useState("");
   const [certEnabled, setCertEnabled] = useState(false);
+
+  // State pencarian sertifikat lintas kompetisi
+  const [certSearchQuery, setCertSearchQuery] = useState("");
+  const [showAllCertificates, setShowAllCertificates] = useState(false);
+  const trimmedCertQuery = certSearchQuery.trim();
+
+  const {
+    data: certSearchData,
+    isFetching: isCertSearchFetching,
+    isError: isCertSearchError,
+  } = useQuery<CertificateSearchResponse>({
+    queryKey: ["adminCertificateSearch", trimmedCertQuery, showAllCertificates],
+    queryFn: async () => {
+      const res = await apiClient.get("/api/admin/certificates/search", {
+        params: { q: showAllCertificates ? "" : trimmedCertQuery },
+      });
+      return res.data?.data;
+    },
+    enabled: showAllCertificates || trimmedCertQuery.length > 0,
+    staleTime: 30 * 1000,
+  });
 
   const createMutation = useMutation({
     mutationFn: async (payload: {
@@ -276,12 +325,33 @@ export default function AdminCompetitionsPage() {
     });
   };
 
+  const handleDownloadCertificate = async (fileId: string, fileName: string) => {
+    try {
+      const res = await apiClient.get(`/api/admin/certificates/${fileId}/download`, {
+        responseType: "blob",
+      });
+      const objectUrl = URL.createObjectURL(res.data);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch (err: unknown) {
+      toast.error(getErrorMessageWithDefault(err, "Gagal mengunduh sertifikat"));
+    }
+  };
+
   const totalCompetitions = competitions.length;
   const activeCertificates = competitions.filter(
     (comp) => comp.certificateEnabled && comp.certificateDriveUrl,
   ).length;
   const connectedFolders = competitions.filter((comp) => Boolean(comp.certificateDriveUrl)).length;
   const pendingFolders = totalCompetitions - connectedFolders;
+
+  const certificateSearchActive = showAllCertificates || trimmedCertQuery.length > 0;
+  const certificateGroups = Object.entries(certSearchData?.competitions ?? {});
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -341,6 +411,198 @@ export default function AdminCompetitionsPage() {
           icon={Info}
           tone="bg-amber-400/10 text-amber-300"
         />
+      </div>
+
+      {/* Pencarian sertifikat lintas kompetisi */}
+      <div className="rounded-2xl border border-white/10 bg-[#15161A] p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="mb-1 flex items-center gap-2 text-white/50">
+              <Search className="h-4 w-4" />
+              <span className="text-xs font-medium uppercase tracking-wider">
+                Verifikasi Sertifikat
+              </span>
+            </div>
+            <h2 className="font-display text-lg font-bold text-white">
+              Cari Sertifikat Semua Kompetisi
+            </h2>
+            <p className="mt-1 text-sm text-white/50">
+              Cari berdasarkan nama peserta atau kompetisi. File PDF dan PNG ikut ditampilkan.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setCertSearchQuery("");
+              setShowAllCertificates(true);
+            }}
+            disabled={showAllCertificates}
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <FolderOpen className="h-3.5 w-3.5" />
+            Tampilkan semua
+          </button>
+        </div>
+
+        <div className="relative mt-4">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
+          <input
+            type="search"
+            value={certSearchQuery}
+            onChange={(e) => {
+              setShowAllCertificates(false);
+              setCertSearchQuery(e.target.value);
+            }}
+            placeholder="Cari nama peserta atau kompetisi..."
+            className={`${inputClass} pl-10 pr-10`}
+          />
+          {(certSearchQuery || showAllCertificates) && (
+            <button
+              type="button"
+              onClick={() => {
+                setCertSearchQuery("");
+                setShowAllCertificates(false);
+              }}
+              aria-label="Bersihkan pencarian"
+              className="absolute right-3 top-1/2 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-white/40 transition-colors hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        {certificateSearchActive && (
+          <div className="mt-4 space-y-3">
+            {isCertSearchFetching && (
+              <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-sm text-white/60">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Mencari sertifikat...
+              </div>
+            )}
+
+            {!isCertSearchFetching && isCertSearchError && (
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 px-4 py-3 text-sm text-rose-200/90">
+                Gagal mencari sertifikat. Pastikan backend terbaru sudah berjalan.
+              </div>
+            )}
+
+            {!isCertSearchFetching &&
+              !isCertSearchError &&
+              certSearchData &&
+              certSearchData.total === 0 &&
+              certSearchData.unrecognizedTotal === 0 && (
+                <div className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-sm text-white/50">
+                  Tidak ada sertifikat yang cocok dengan pencarian.
+                </div>
+              )}
+
+            {!isCertSearchFetching &&
+              !isCertSearchError &&
+              certSearchData &&
+              (certSearchData.total > 0 || certSearchData.unrecognizedTotal > 0) && (
+                <>
+                  <p className="text-xs text-white/40">
+                    {certSearchData.total} sertifikat dikenali
+                    {certSearchData.unrecognizedTotal > 0
+                      ? `, ${certSearchData.unrecognizedTotal} file tidak dikenali`
+                      : ""}
+                  </p>
+
+                  {certificateGroups.map(([competitionId, group]) => (
+                    <div
+                      key={competitionId}
+                      className="rounded-xl border border-white/10 bg-white/[0.02] p-4"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-semibold text-white">
+                          {group.competitionName}
+                        </h3>
+                        <Badge className="border-white/10 bg-white/[0.03] text-white/50">
+                          {group.results.length} file
+                        </Badge>
+                      </div>
+
+                      {group.results.length > 0 && (
+                        <ul className="mt-3 space-y-2">
+                          {group.results.map((result) => (
+                            <li
+                              key={result.fileId}
+                              className="flex flex-col gap-2 rounded-lg border border-white/10 bg-[#15161A] px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-sm font-medium text-white">
+                                    {result.memberName}
+                                  </span>
+                                  <Badge
+                                    className={
+                                      result.type === "JUARA"
+                                        ? "border-amber-400/30 bg-amber-400/10 text-amber-300"
+                                        : result.type === "FINALIS"
+                                          ? "border-sky-400/30 bg-sky-400/10 text-sky-300"
+                                          : "border-white/10 bg-white/[0.03] text-white/50"
+                                    }
+                                  >
+                                    {certificateTypeLabel(result)}
+                                  </Badge>
+                                </div>
+                                <p className="mt-0.5 break-all font-mono text-[11px] text-white/40">
+                                  {result.fileName}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleDownloadCertificate(result.fileId, result.fileName)
+                                }
+                                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-full border border-white/20 px-3 py-1.5 text-[11px] font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white sm:self-auto"
+                              >
+                                <Download className="h-3.5 w-3.5" />
+                                Unduh
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {group.unrecognizedFiles.length > 0 && (
+                        <div className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/5 p-3">
+                          <p className="text-xs font-semibold text-amber-200">
+                            Nama file tidak dikenali
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-amber-100/50">
+                            Perbaiki penamaan agar peserta bisa menemukan sertifikatnya.
+                          </p>
+                          <ul className="mt-2 space-y-1.5">
+                            {group.unrecognizedFiles.map((file) => (
+                              <li
+                                key={file.fileId}
+                                className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"
+                              >
+                                <span className="break-all font-mono text-[11px] text-amber-100/70">
+                                  {file.fileName}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleDownloadCertificate(file.fileId, file.fileName)
+                                  }
+                                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-full border border-amber-400/30 px-3 py-1 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-amber-400/10 sm:self-auto"
+                                >
+                                  <Download className="h-3 w-3" />
+                                  Unduh
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </>
+              )}
+          </div>
+        )}
       </div>
 
       {/* Daftar kompetisi */}
@@ -778,12 +1040,18 @@ export default function AdminCompetitionsPage() {
                 <Info className="h-3.5 w-3.5" />
                 Format Nama File
               </div>
-              <RuleRow label="Peserta" example="Sertifikat_<Nama>_<Kompetisi>.pdf" />
-              <RuleRow label="Finalis" example="Sertifikat_<Nama>_<Kompetisi>_Finalis.pdf" />
-              <RuleRow label="Juara 1/2/3" example="Sertifikat_<Nama>_<Kompetisi>_Juara N.pdf" />
+              <RuleRow label="Peserta" example="Sertifikat_<Nama>_<Kompetisi>.pdf / .png" />
+              <RuleRow
+                label="Finalis"
+                example="Sertifikat_<Nama>_<Kompetisi>_Finalis.pdf / .png"
+              />
+              <RuleRow
+                label="Juara 1/2/3"
+                example="Sertifikat_<Nama>_<Kompetisi>_Juara N.pdf / .png"
+              />
               <p className="text-[11px] leading-relaxed text-white/40">
-                Sertifikat Finalis dan Juara hanya tampil jika pengumuman sudah dipublish. Satu
-                folder dapat berisi ketiga jenis sertifikat.
+                Sertifikat boleh berupa PDF atau PNG. Sertifikat Finalis dan Juara hanya tampil
+                jika pengumuman sudah dipublish. Satu folder dapat berisi ketiga jenis sertifikat.
               </p>
             </div>
 
