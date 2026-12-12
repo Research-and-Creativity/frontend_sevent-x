@@ -1,17 +1,42 @@
 "use client";
 
-import { useMemo } from "react";
-import { useParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Calendar } from "lucide-react";
-import { useAdminSubmissionDetail } from "@/hooks/use-admin";
+import { useAdminAnnouncements, useAdminSubmissionDetail } from "@/hooks/use-admin";
 import { SubmissionAccordion } from "@/components/juri/submission-accordion";
 
-export default function AdminSubmissionDetailPage() {
+type RoundKey = "PENYISIHAN" | "FINAL";
+
+function AdminSubmissionDetailContent() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
   const submissionId = params?.id || "";
 
   const { data: submission, isLoading, isError } = useAdminSubmissionDetail(submissionId);
+  const requestedRound = searchParams.get("round");
+  const activeRound = submission?.team?.competition?.activeRound ?? "PENYISIHAN";
+  const [selectedRound, setSelectedRound] = useState<RoundKey | null>(null);
+  const round: RoundKey =
+    selectedRound ??
+    (requestedRound === "FINAL" || requestedRound === "PENYISIHAN"
+      ? requestedRound
+      : activeRound);
+
+  const competitionSlug = submission?.team?.competition?.slug;
+  const {
+    data: finalistAnnouncements = [],
+    isLoading: finalistsLoading,
+    isError: finalistsError,
+  } = useAdminAnnouncements(competitionSlug, "PENYISIHAN", Boolean(competitionSlug));
+  const isFinalist = finalistAnnouncements.some(
+    (announcement) =>
+      announcement.isFinalist && announcement.teamId === submission?.team?.id
+  );
+  const finalistStatusKnown = Boolean(competitionSlug) && !finalistsLoading && !finalistsError;
+  const finalTabDisabled = finalistStatusKnown && !isFinalist;
+  const showNonFinalistNotice = round === "FINAL" && finalTabDisabled;
 
   const formattedSubmittedDate = useMemo(() => {
     if (!submission?.submittedAt) return "-";
@@ -24,7 +49,7 @@ export default function AdminSubmissionDetailPage() {
       hour: "2-digit",
       minute: "2-digit",
     });
-  }, [submission?.submittedAt]);
+  }, [submission]);
 
   const externalLinks = useMemo(() => {
     if (!submission) return [];
@@ -55,7 +80,7 @@ export default function AdminSubmissionDetailPage() {
       ? `${(submission.fileSize / 1024 / 1024).toFixed(2)} MB`
       : "-";
     return { name, size, url: submission.fileUrl };
-  }, [submission?.fileUrl, submission?.fileName, submission?.fileSize]);
+  }, [submission]);
 
   const originalityProposal = useMemo(() => {
     if (!submission?.originalityFileUrl) return null;
@@ -67,17 +92,17 @@ export default function AdminSubmissionDetailPage() {
       ? `${(submission.originalityFileSize / 1024 / 1024).toFixed(2)} MB`
       : "-";
     return { name, size, url: submission.originalityFileUrl };
-  }, [
-    submission?.originalityFileUrl,
-    submission?.originalityFileName,
-    submission?.originalityFileSize,
-  ]);
+  }, [submission]);
 
   // Pemetaan penilaian untuk seluruh juri yang ditugaskan di kompetisi ini
   const judgesStatusList = useMemo(() => {
     const assignedJudges = submission?.team?.competition?.judges || [];
-    const scores = submission?.scores || [];
-    const evals = submission?.judgeEvaluations || [];
+    const scores = (submission?.scores || []).filter(
+      (score) => (score.round ?? score.criteria?.round ?? "PENYISIHAN") === round
+    );
+    const evals = (submission?.judgeEvaluations || []).filter(
+      (evaluation) => (evaluation.round ?? "PENYISIHAN") === round
+    );
 
     // Kelompokkan skor berdasarkan judgeId
     const scoreMap = new Map<
@@ -140,7 +165,12 @@ export default function AdminSubmissionDetailPage() {
     }
 
     return list;
-  }, [submission?.team?.competition?.judges, submission?.scores, submission?.judgeEvaluations]);
+  }, [
+    submission?.team?.competition?.judges,
+    submission?.scores,
+    submission?.judgeEvaluations,
+    round,
+  ]);
 
   const evaluatedCount = judgesStatusList.filter((j) => j.isEvaluated).length;
   const totalAssignedJudges = judgesStatusList.length;
@@ -257,24 +287,56 @@ export default function AdminSubmissionDetailPage() {
               Penilaian Dewan Juri
             </h2>
             <p className="text-xs text-white/40 mt-1">
-              Rekap skor dan evaluasi dari dewan juri
+              Rekap skor dan evaluasi babak{" "}
+              {round === "FINAL" ? "final" : "penyisihan"}
             </p>
           </div>
 
-          <span
-            className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${
-              evaluatedCount === totalAssignedJudges && totalAssignedJudges > 0
-                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
-                : evaluatedCount > 0
-                ? "border-white/10 bg-white/[0.03] text-white/80"
-                : "border-white/10 bg-white/[0.03] text-white/40"
-            }`}
-          >
-            {evaluatedCount}/{totalAssignedJudges || 3} Juri Menilai
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex rounded-lg border border-white/10 bg-white/[0.02] p-1">
+              {[
+                { key: "PENYISIHAN" as const, label: "Penyisihan" },
+                { key: "FINAL" as const, label: "Final" },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  disabled={tab.key === "FINAL" && finalTabDisabled}
+                  onClick={() => setSelectedRound(tab.key)}
+                  className={`cursor-pointer rounded-md px-3 py-1.5 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
+                    round === tab.key
+                      ? "bg-white text-[#15161A]"
+                      : "text-white/60 hover:text-white"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <span
+              className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${
+                evaluatedCount === totalAssignedJudges && totalAssignedJudges > 0
+                  ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
+                  : evaluatedCount > 0
+                  ? "border-white/10 bg-white/[0.03] text-white/80"
+                  : "border-white/10 bg-white/[0.03] text-white/40"
+              }`}
+            >
+              {totalAssignedJudges > 0
+                ? `${evaluatedCount}/${totalAssignedJudges} Juri Menilai`
+                : "Belum ada juri"}
+            </span>
+          </div>
         </div>
 
-        {judgesStatusList.length === 0 ? (
+        {showNonFinalistNotice ? (
+          <div className="text-center py-8 border border-white/5 rounded-xl bg-white/[0.01]">
+            <p className="text-sm text-white/50">
+              Tim ini bukan finalis, jadi tidak memiliki penilaian babak final.
+            </p>
+          </div>
+        ) : judgesStatusList.length === 0 ? (
           <div className="text-center py-8 border border-white/5 rounded-xl bg-white/[0.01]">
             <p className="text-sm text-white/50">
               Belum ada data juri yang ditugaskan untuk cabang lomba ini.
@@ -346,5 +408,19 @@ export default function AdminSubmissionDetailPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function AdminSubmissionDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-6xl mx-auto py-16 text-center">
+          <p className="text-white/60">Memuat detail submission...</p>
+        </div>
+      }
+    >
+      <AdminSubmissionDetailContent />
+    </Suspense>
   );
 }

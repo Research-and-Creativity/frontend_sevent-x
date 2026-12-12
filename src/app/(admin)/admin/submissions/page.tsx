@@ -7,10 +7,48 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/store/auth-store";
 import { getGreeting } from "@/lib/greeting";
-import { useAdminSubmissions } from "@/hooks/use-admin";
+import { useAdminAnnouncements, useAdminSubmissions } from "@/hooks/use-admin";
 import { useCompetitions } from "@/hooks/use-peserta";
 import { TablePagination, paginateItems } from "@/components/shared/table-pagination";
 import type { Submission } from "@/types/api";
+
+type RoundKey = "PENYISIHAN" | "FINAL";
+
+function getRoundProgress(submission: Submission, round: RoundKey) {
+  const assignedJudges = submission.team?.competition?.judges || [];
+  const evaluatedJudgeIds = new Set<string>();
+
+  for (const score of submission.scores || []) {
+    if ((score.round ?? "PENYISIHAN") === round && score.judgeId) {
+      evaluatedJudgeIds.add(score.judgeId);
+    }
+  }
+  for (const evaluation of submission.judgeEvaluations || []) {
+    if ((evaluation.round ?? "PENYISIHAN") === round && evaluation.judgeId) {
+      evaluatedJudgeIds.add(evaluation.judgeId);
+    }
+  }
+
+  const totalJudges = assignedJudges.length;
+  const scoredCount =
+    totalJudges > 0
+      ? assignedJudges.filter((judge) => evaluatedJudgeIds.has(judge.id)).length
+      : evaluatedJudgeIds.size;
+  const pendingJudges = assignedJudges
+    .filter((judge) => !evaluatedJudgeIds.has(judge.id))
+    .map((judge) => judge.user?.fullName)
+    .filter(Boolean);
+
+  return {
+    totalJudges,
+    scoredCount,
+    pendingJudges,
+    hasJudges: totalJudges > 0,
+    isComplete: totalJudges > 0 && scoredCount === totalJudges,
+    isPartial: totalJudges > 0 && scoredCount > 0 && scoredCount < totalJudges,
+    isPending: scoredCount === 0,
+  };
+}
 
 export default function AdminSubmissionsPage() {
   const storeUser = useAuthStore((state) => state.user);
@@ -20,6 +58,7 @@ export default function AdminSubmissionsPage() {
     competitionFilter === "all" ? undefined : competitionFilter
   );
 
+  const [round, setRound] = useState<RoundKey>("PENYISIHAN");
   const [searchQuery, setSearchQuery] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [evaluationFilter, setEvaluationFilter] = useState("all");
@@ -27,10 +66,101 @@ export default function AdminSubmissionsPage() {
   const [pageSize, setPageSize] = useState<number>(10);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
+  const {
+    data: finalistAnnouncements = [],
+    isLoading: finalistsLoading,
+    isError: finalistsError,
+  } = useAdminAnnouncements(
+    competitionFilter === "all" ? undefined : competitionFilter,
+    "PENYISIHAN"
+  );
+
+  const finalistTeamIds = useMemo(
+    () =>
+      new Set(
+        finalistAnnouncements
+          .filter((announcement) => announcement.isFinalist)
+          .map((announcement) => announcement.teamId)
+      ),
+    [finalistAnnouncements]
+  );
+
+  const hasDraftFinalists = useMemo(
+    () =>
+      finalistAnnouncements.some(
+        (announcement) => announcement.isFinalist && !announcement.publishedAt
+      ),
+    [finalistAnnouncements]
+  );
+
+  const roundScoped = useMemo(() => {
+    if (round === "PENYISIHAN") return submissions;
+    return submissions.filter(
+      (submission) => submission.team?.id && finalistTeamIds.has(submission.team.id)
+    );
+  }, [submissions, round, finalistTeamIds]);
+
+  const roundSummary = useMemo(() => {
+    let completed = 0;
+    let partial = 0;
+
+    for (const submission of roundScoped) {
+      const progress = getRoundProgress(submission, round);
+      if (progress.isComplete) completed++;
+      else if (progress.isPartial) partial++;
+    }
+
+    return {
+      total: roundScoped.length,
+      completed,
+      partial,
+      pending: roundScoped.length - completed - partial,
+    };
+  }, [roundScoped, round]);
+
+  const finalRoundInactive =
+    round === "FINAL" &&
+    roundScoped.length > 0 &&
+    roundScoped.every(
+      (submission) => submission.team?.competition?.activeRound !== "FINAL"
+    );
+
+  const finalNotices = useMemo(() => {
+    const notices: string[] = [];
+    if (round !== "FINAL") return notices;
+
+    if (finalistsError) {
+      notices.push("Gagal memuat daftar finalis. Coba muat ulang halaman.");
+      return notices;
+    }
+    if (finalistsLoading) return notices;
+
+    if (finalistTeamIds.size === 0) {
+      notices.push(
+        "Finalis belum ditetapkan. Hitung dan publikasikan hasil penyisihan terlebih dahulu."
+      );
+    } else if (hasDraftFinalists) {
+      notices.push("Sebagian finalis masih berstatus draf dan belum dipublikasikan.");
+    }
+
+    if (finalRoundInactive) {
+      notices.push("Babak final belum diaktifkan untuk kompetisi ini.");
+    }
+
+    return notices;
+  }, [
+    round,
+    finalistsError,
+    finalistsLoading,
+    finalistTeamIds,
+    hasDraftFinalists,
+    finalRoundInactive,
+  ]);
+
   const filtered = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
 
-    return submissions
+    return roundScoped
       .filter((s: Submission) => {
         const teamName = s.team?.teamName || "";
         const teamCode = s.team?.teamCode || "";
@@ -49,30 +179,17 @@ export default function AdminSubmissionsPage() {
           institution.toLowerCase().includes(q) ||
           s.id.toLowerCase().includes(q);
 
-        const assignedJudges = s.team?.competition?.judges || [];
-        const evaluatedJudgeIds = new Set([
-          ...(s.scores?.map((sc) => sc.judgeId).filter(Boolean) || []),
-          ...(s.judgeEvaluations?.map((ev) => ev.judgeId).filter(Boolean) || []),
-        ]);
-        const scoredCount =
-          assignedJudges.length > 0
-            ? assignedJudges.filter((j) => evaluatedJudgeIds.has(j.id)).length
-            : evaluatedJudgeIds.size;
-        const totalJudges = assignedJudges.length;
-
-        const isComplete = totalJudges > 0 ? scoredCount === totalJudges : scoredCount > 0;
-        const isPartial = totalJudges > 0 ? scoredCount > 0 && scoredCount < totalJudges : false;
-        const isPending = scoredCount === 0;
+        const progress = getRoundProgress(s, round);
 
         let matchEval = true;
         if (evaluationFilter === "completed") {
-          matchEval = isComplete;
+          matchEval = progress.isComplete;
         } else if (evaluationFilter === "partial") {
-          matchEval = isPartial;
+          matchEval = progress.isPartial;
         } else if (evaluationFilter === "pending") {
-          matchEval = isPending;
+          matchEval = progress.isPending;
         } else if (evaluationFilter === "evaluated") {
-          matchEval = scoredCount > 0;
+          matchEval = progress.scoredCount > 0;
         }
 
         return matchSearch && matchEval;
@@ -89,7 +206,7 @@ export default function AdminSubmissionsPage() {
         if (sortOption === "oldest") return da - db;
         return db - da;
       });
-  }, [submissions, searchQuery, evaluationFilter, sortOption]);
+  }, [roundScoped, searchQuery, evaluationFilter, sortOption, round]);
 
   const { pageItems: paginatedRows } = paginateItems(filtered, currentPage, pageSize);
 
@@ -121,7 +238,7 @@ export default function AdminSubmissionsPage() {
           <div>
             <h2 className="font-display text-2xl font-bold">Already Submitted</h2>
             <p className="text-xs text-white/40 mt-1">
-              Daftar tim yang telah mengunggah proposal &amp; karya
+              Pantau progres penilaian juri untuk babak penyisihan dan final.
             </p>
           </div>
 
@@ -169,6 +286,46 @@ export default function AdminSubmissionsPage() {
             </div>
           </div>
         </div>
+
+        {/* Tab babak */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div className="inline-flex rounded-lg border border-white/10 bg-white/[0.02] p-1">
+            {[
+              { key: "PENYISIHAN" as const, label: "Penyisihan" },
+              { key: "FINAL" as const, label: "Final" },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => {
+                  setRound(tab.key);
+                  setCurrentPage(1);
+                }}
+                className={`cursor-pointer rounded-md px-4 py-2 text-xs font-semibold transition-colors ${
+                  round === tab.key
+                    ? "bg-white text-[#15161A]"
+                    : "text-white/60 hover:text-white"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <p className="text-xs text-white/40">
+            {round === "FINAL" && finalistsLoading
+              ? "Memuat daftar finalis..."
+              : `${roundSummary.total} tim · ${roundSummary.completed} lengkap · ${roundSummary.partial} sebagian · ${roundSummary.pending} belum`}
+          </p>
+        </div>
+
+        {finalNotices.length > 0 && (
+          <div className="mb-5 space-y-1 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs text-white/60">
+            {finalNotices.map((notice) => (
+              <p key={notice}>{notice}</p>
+            ))}
+          </div>
+        )}
 
         {/* Collapsible Filter Bar */}
         {showFilters && (
@@ -222,12 +379,14 @@ export default function AdminSubmissionsPage() {
                 <th scope="col" className="px-6 py-3.5 min-w-[200px]">Karya</th>
                 <th scope="col" className="px-6 py-3.5 whitespace-nowrap">Ketua Tim</th>
                 <th scope="col" className="px-6 py-3.5 whitespace-nowrap">Waktu Submit</th>
-                <th scope="col" className="px-6 py-3.5 text-center whitespace-nowrap">Status Penilaian</th>
+                <th scope="col" className="px-6 py-3.5 text-center whitespace-nowrap">
+                  Status Penilaian {round === "FINAL" ? "Final" : "Penyisihan"}
+                </th>
                 <th scope="col" className="px-6 py-3.5 text-center whitespace-nowrap">Aksi</th>
               </tr>
             </thead>
             <tbody className="block space-y-3 lg:table-row-group lg:space-y-0">
-              {isLoading ? (
+              {isLoading || (round === "FINAL" && finalistsLoading) ? (
                 <tr className="block lg:table-row">
                   <td colSpan={6} className="block px-6 py-12 text-center lg:table-cell">
                     <p className="text-sm text-white/60">Memuat data submission...</p>
@@ -250,28 +409,19 @@ export default function AdminSubmissionsPage() {
                 <tr className="block lg:table-row">
                   <td colSpan={6} className="block px-6 py-12 text-center lg:table-cell">
                     <Users className="w-8 h-8 text-white/30 mx-auto mb-2" />
-                    <p className="text-sm text-white/70">Tidak ada karya yang ditemukan.</p>
+                    <p className="text-sm text-white/70">
+                      {round === "FINAL" && roundScoped.length === 0
+                        ? "Belum ada finalis yang bisa ditampilkan."
+                        : "Tidak ada karya yang ditemukan."}
+                    </p>
                   </td>
                 </tr>
               ) : (
                 paginatedRows.map((item) => {
                   const leader = item.team?.members?.find((m) => m.role === "LEADER")?.user;
-                  const assignedJudges = item.team?.competition?.judges || [];
-                  const evaluatedJudgeIds = new Set([
-                    ...(item.scores?.map((sc) => sc.judgeId).filter(Boolean) || []),
-                    ...(item.judgeEvaluations?.map((ev) => ev.judgeId).filter(Boolean) || []),
-                  ]);
-                  const scoredCount =
-                    assignedJudges.length > 0
-                      ? assignedJudges.filter((j) => evaluatedJudgeIds.has(j.id)).length
-                      : evaluatedJudgeIds.size;
-                  const totalJudges = assignedJudges.length;
-                  const pendingJudges = assignedJudges
-                    .filter((j) => !evaluatedJudgeIds.has(j.id))
-                    .map((j) => j.user?.fullName)
-                    .filter(Boolean);
-                  const isComplete = totalJudges > 0 ? scoredCount === totalJudges : scoredCount > 0;
-                  const isPartial = totalJudges > 0 ? scoredCount > 0 && scoredCount < totalJudges : false;
+                  const progress = getRoundProgress(item, round);
+                  const { scoredCount, totalJudges, pendingJudges, isComplete, isPartial } =
+                    progress;
 
                   return (
                     <tr
@@ -334,13 +484,15 @@ export default function AdminSubmissionsPage() {
                                 : "border-white/10 bg-white/[0.02] text-white/40"
                             }`}
                           >
-                            {isComplete
+                            {!progress.hasJudges
+                              ? "Belum ada juri"
+                              : isComplete
                               ? `Lengkap (${scoredCount}/${totalJudges})`
                               : isPartial
                               ? `${scoredCount}/${totalJudges} Juri`
-                              : `0/${totalJudges || 3} Dinilai`}
+                              : `0/${totalJudges} Dinilai`}
                           </span>
-                          {pendingJudges.length > 0 && totalJudges > 0 && isPartial ? (
+                          {pendingJudges.length > 0 && progress.hasJudges && isPartial ? (
                             <span
                               className="text-[10px] text-white/40 mt-1 max-w-[170px] truncate"
                               title={`Belum: ${pendingJudges.join(", ")}`}
@@ -355,7 +507,7 @@ export default function AdminSubmissionsPage() {
                       <td className="flex items-center justify-between gap-3 pt-2 lg:pt-0 lg:table-cell lg:px-6 lg:py-4 lg:text-center whitespace-nowrap">
                         <span className="text-xs text-white/50 shrink-0 lg:hidden font-medium">Aksi</span>
                         <Link
-                          href={`/admin/submissions/${item.id}`}
+                          href={`/admin/submissions/${item.id}?round=${round}`}
                           className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-white/20 bg-white/[0.04] text-xs font-medium text-white hover:bg-white/10 hover:border-white/40 transition-colors"
                         >
                           <Eye className="w-3.5 h-3.5 text-white/70" />

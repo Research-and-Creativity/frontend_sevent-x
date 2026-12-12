@@ -1,6 +1,15 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
-import { User, UserRole, NewsPost, NewsTag, GalleryItem, Team, Submission } from "@/types/api";
+import {
+  User,
+  UserRole,
+  NewsPost,
+  NewsTag,
+  GalleryItem,
+  Team,
+  Submission,
+  TeamAnnouncementItem,
+} from "@/types/api";
 import { isVerifiedTeam } from "@/lib/admin-team-status";
 
 // Hook 1: Fetch Users list for Admin with search & role filter
@@ -504,6 +513,29 @@ export function useAdminSubmissions(competitionSlug?: string) {
       return Array.isArray(list) ? list : [];
     },
     staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+export function useAdminAnnouncements(
+  competitionSlug?: string,
+  round?: "PENYISIHAN" | "FINAL",
+  enabled = true
+) {
+  return useQuery<TeamAnnouncementItem[]>({
+    queryKey: ["adminAnnouncements", competitionSlug ?? "all", round ?? "all"],
+    queryFn: async () => {
+      const res = await apiClient.get("/api/admin/announcements", {
+        params: {
+          ...(competitionSlug ? { competitionSlug } : {}),
+          ...(round ? { round } : {}),
+        },
+      });
+      const list = res.data?.data || res.data;
+      return Array.isArray(list) ? list : [];
+    },
+    enabled,
+    staleTime: 60 * 1000,
     refetchOnWindowFocus: true,
   });
 }
