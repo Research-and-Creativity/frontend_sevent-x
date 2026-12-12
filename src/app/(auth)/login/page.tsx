@@ -74,6 +74,13 @@ export default function LoginPage() {
 
       queryClient.clear();
       setAuth(user, accessToken);
+
+      if (user.mustChangePassword) {
+        toast.info("Ganti password sementara sebelum melanjutkan.");
+        router.push("/change-password");
+        return;
+      }
+
       toast.success(`Welcome back, ${user.fullName}!`);
 
       const role = user.role.toUpperCase();

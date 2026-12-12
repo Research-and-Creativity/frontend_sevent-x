@@ -152,6 +152,8 @@ export default function JuriLayout({
       if (currentUser.role?.toUpperCase() !== "JURI") {
         toast.error("Access denied.");
         router.push("/login");
+      } else if (currentUser.mustChangePassword) {
+        router.push("/change-password");
       }
     }
   }, [currentUser, isUserLoading, router]);

@@ -94,6 +94,8 @@ export interface JudgeSubmissionDetailResponse {
     isLocked: boolean;
     totalScore: number;
   };
+  /** Admin membuka revisi untuk juri + babak ini. */
+  revisionMode: boolean;
   round: "PENYISIHAN" | "FINAL";
   rubric: {
     totalWeight: number;

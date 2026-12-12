@@ -6,6 +6,8 @@ export interface User {
   fullName: string;
   role: UserRole;
   institution: string;
+  isActive?: boolean;
+  mustChangePassword?: boolean;
   birthDate?: string | null;
   domicile?: string | null;
   phone?: string | null;

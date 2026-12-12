@@ -53,6 +53,7 @@ interface ScoringFormProps {
   existingScores: JudgeSubmissionScore[];
   feedback: string | null;
   isLocked: boolean;
+  revisionMode: boolean;
   round: "PENYISIHAN" | "FINAL";
   rubric: { totalWeight: number; isValid: boolean; criteriaCount: number };
 }
@@ -66,6 +67,7 @@ function ScoringForm({
   existingScores,
   feedback,
   isLocked,
+  revisionMode,
   round,
   rubric,
 }: ScoringFormProps) {
@@ -205,6 +207,12 @@ function ScoringForm({
         <p className="relative text-xs text-white/50 mb-6">
           Kolom bertanda <span className="text-[#7D8CFF] font-bold">*</span> wajib diisi oleh juri sebelum mengirim penilaian.
         </p>
+
+        {revisionMode && (
+          <div className="relative mb-5 rounded-xl border border-emerald-400/20 bg-emerald-500/[0.06] px-4 py-3 text-sm text-emerald-100/80">
+            Mode revisi aktif. Nilai yang sudah dikunci bisa diperbaiki untuk babak ini.
+          </div>
+        )}
 
         {!rubric.isValid && criteriaList.length > 0 && (
           <div className="relative mb-5 rounded-xl border border-white/10 bg-white/[0.025] px-4 py-3 text-sm text-rose-300">
@@ -427,7 +435,8 @@ export default function AlreadySubmittedDetailPage() {
   const criteriaList = data?.criteriaList ?? [];
   const existingScores = data?.existingScores ?? [];
   const feedback = data?.evaluation?.feedback ?? null;
-  const isLocked = data?.evaluationStatus?.isLocked ?? false;
+  const revisionMode = data?.revisionMode ?? false;
+  const isLocked = (data?.evaluationStatus?.isLocked ?? false) && !revisionMode;
   const teamName = submission?.team?.teamName ?? "-";
 
   if (isLoading) {
@@ -504,6 +513,7 @@ export default function AlreadySubmittedDetailPage() {
         existingScores={existingScores}
         feedback={feedback}
         isLocked={isLocked}
+        revisionMode={revisionMode}
         round={data?.round ?? "PENYISIHAN"}
         rubric={data?.rubric ?? { totalWeight: 0, isValid: false, criteriaCount: 0 }}
       />

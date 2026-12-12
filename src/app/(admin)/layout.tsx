@@ -24,6 +24,7 @@ import {
   FileSpreadsheet,
   BarChart3,
   Medal,
+  Users,
 } from "lucide-react";
 
 const mainLinks = [
@@ -88,6 +89,14 @@ function SidebarContent({
         PENILAIAN
       </p>
       <nav className="space-y-1">
+        <Link
+          href="/admin/judges"
+          onClick={onNavigate}
+          className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${pathname?.startsWith("/admin/judges") ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.25)]" : "text-white/60 hover:text-white hover:bg-white/5"}`}
+        >
+          <Users className="w-5 h-5" />
+          <span className="flex-1">Dewan Juri</span>
+        </Link>
         <Link
           href="/admin/submissions"
           onClick={onNavigate}
