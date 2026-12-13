@@ -155,7 +155,7 @@ export default function CertificatePage() {
       return;
     }
     setSubmittedQuery(nextQuery);
-    await triggerSearch();
+    await triggerSearch(nextQuery);
   };
 
   const handleDownload = async (file: CertificateFile) => {

@@ -25,6 +25,7 @@ import {
   BarChart3,
   Medal,
   Users,
+  Award,
 } from "lucide-react";
 
 const mainLinks = [
@@ -33,6 +34,7 @@ const mainLinks = [
   { href: "/admin/teams", label: "Registered Team", icon: FileText },
   { href: "/admin/documents", label: "Verified Team", icon: CheckCircle2 },
   { href: "/admin/demographics", label: "Demografi Peserta", icon: BarChart3 },
+  { href: "/admin/certificate", label: "Sertifikat", icon: Award },
 ];
 
 const webLinks = [
