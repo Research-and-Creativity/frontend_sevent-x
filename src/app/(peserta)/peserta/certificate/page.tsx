@@ -147,7 +147,7 @@ export default function CertificatePage() {
   const openPreview = (target: PreviewTarget) => setPreviewTarget(target);
   const closePreview = () => setPreviewTarget(null);
 
-  const handleSearch = (event: React.FormEvent) => {
+  const handleSearch = async (event: React.FormEvent) => {
     event.preventDefault();
     const nextQuery = query.trim();
     if (!nextQuery) {
