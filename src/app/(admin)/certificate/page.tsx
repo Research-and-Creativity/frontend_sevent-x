@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { CertificatePreviewDialog, resolveCertificateMimeType } from "@/components/shared/certificate-preview-dialog";
 import { apiClient } from "@/lib/api-client";
 import { getErrorMessageWithDefault } from "@/lib/errors";
-import { useCertificateSearch } from "@/hooks/use-certificate";
+import { useCertificateSearch, CertificateFile, CertificateItem, CertificateMemberResult, CertificateSearchResponse, PreviewTarget } from "@/hooks/use-certificate";
 
 type PreviewTarget = {
   file: CertificateFile;
