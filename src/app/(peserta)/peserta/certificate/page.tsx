@@ -142,7 +142,7 @@ export default function CertificatePage() {
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
 
-  const { data, isFetching, isError, error } = useCertificateSearch(submittedQuery);
+  const { data, isFetching, isError, error, triggerSearch } = useCertificateSearch(submittedQuery);
 
   const openPreview = (target: PreviewTarget) => setPreviewTarget(target);
   const closePreview = () => setPreviewTarget(null);
@@ -155,6 +155,7 @@ export default function CertificatePage() {
       return;
     }
     setSubmittedQuery(nextQuery);
+    await triggerSearch();
   };
 
   const handleDownload = async (file: CertificateFile) => {

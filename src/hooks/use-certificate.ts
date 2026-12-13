@@ -55,11 +55,13 @@ export function useCertificateStatus() {
   });
 }
 
-// Pencarian sertifikat hanya dijalankan setelah peserta submit query.
+// Pencarian sertifikat hanya dijalankan setelah peserta klik tombol Search.
+// Hook menggunakan enabled: false agar tidak auto-run saat input berubah atau component mount.
+// Pengguna MUST memanggil triggerSearch() dari hasil hook untuk memicu search manual.
 export function useCertificateSearch(query: string) {
   const trimmed = query.trim();
 
-  return useQuery<CertificateSearchResponse>({
+  const { data, isFetching, isError, error, refetch } = useQuery<CertificateSearchResponse>({
     queryKey: ["certificateSearch", trimmed],
     queryFn: async () => {
       const res = await apiClient.get("/api/certificates/search", {
@@ -67,8 +69,28 @@ export function useCertificateSearch(query: string) {
       });
       return res.data?.data ?? res.data;
     },
-    enabled: trimmed.length > 0,
+    // Penting: set enabled false agar tidak auto-execute saat input berubah.
+    // Search hanya akan berjalan ketika komponen pemanggil memanggil triggerSearch()
+    enabled: false,
     staleTime: 60 * 1000,
     retry: false,
   });
+
+  // Manual trigger function - dipanggil saat tombol Cari diklik
+  const triggerSearch = async () => {
+    await refetch();
+  };
+
+  return { data, isFetching, isError, error, triggerSearch };
+}
+
+/**
+ * Helper function untuk manual trigger search (alias).
+ * Gunakan jika ingin pemisahan fungsi trigger dari data query.
+ * Panggil triggerSearch() saat tombol Cari diklik.
+ */
+export function useCertificateSearchAlias(query: string) {
+  const trimmed = query.trim();
+  const { data, isFetching, isError, error, triggerSearch } = useCertificateSearch(query);
+  return { data, isFetching, isError, error, triggerSearch };
 }
