@@ -978,15 +978,22 @@ export default function AdminCompetitionsPage() {
               <RuleRow label="Peserta" example="Sertifikat_<Nama>_<Kompetisi>.pdf / .png" />
               <RuleRow
                 label="Finalis"
-                example="Sertifikat_<Nama>_<Kompetisi>_Finalis.pdf / .png"
+                example="Sertifikat_Finalis_<Nama>_<Kompetisi>.pdf / .png"
               />
               <RuleRow
                 label="Juara 1/2/3"
-                example="Sertifikat_<Nama>_<Kompetisi>_Juara N.pdf / .png"
+                example="Sertifikat_Juara_<N>_<Nama>_<Kompetisi>.pdf / .png"
               />
               <p className="text-[11px] leading-relaxed text-white/40">
-                Sertifikat boleh berupa PDF atau PNG. Sertifikat Finalis dan Juara hanya tampil
-                jika pengumuman sudah dipublish. Satu folder dapat berisi ketiga jenis sertifikat.
+                Contoh:{" "}
+                <code className="font-mono">
+                  Sertifikat_Juara_1_Neville Abelova_UI-UX Competition.pdf
+                </code>
+                . Pemisah antar bagian wajib underscore (_). Format lama seperti{" "}
+                <code className="font-mono">Sertifikat_&lt;Nama&gt;_&lt;Kompetisi&gt;_Finalis</code>{" "}
+                atau <code className="font-mono">..._Juara N</code> masih tetap terbaca. Sertifikat
+                boleh berupa PDF atau PNG. Sertifikat Finalis dan Juara hanya tampil jika
+                pengumuman sudah dipublish. Satu folder dapat berisi ketiga jenis sertifikat.
               </p>
             </div>
 
