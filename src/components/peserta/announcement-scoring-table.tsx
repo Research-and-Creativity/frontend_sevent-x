@@ -6,11 +6,14 @@ import type { TeamAnnouncementEvaluation } from "@/types/api";
 interface AnnouncementScoringTableProps {
   evaluation: TeamAnnouncementEvaluation;
   compact?: boolean;
+  /** Sembunyikan blok "Catatan & Masukan Tiap Juri" (default: tampil). */
+  showNotes?: boolean;
 }
 
 export function AnnouncementScoringTable({
   evaluation,
   compact = false,
+  showNotes = true,
 }: AnnouncementScoringTableProps) {
   const { finalScore, judgeBreakdown = [] } = evaluation;
 
@@ -183,78 +186,80 @@ export function AnnouncementScoringTable({
       </div>
 
       {/* Catatan / Feedback Tiap Juri */}
-      <div className="space-y-3">
-        <h4 className="text-sm font-semibold text-white">
-          Catatan &amp; Masukan Tiap Juri
-        </h4>
+      {showNotes && (
+        <div className="space-y-3">
+          <h4 className="text-sm font-semibold text-white">
+            Catatan &amp; Masukan Tiap Juri
+          </h4>
 
-        <div
-          className={`grid grid-cols-1 gap-4 ${
-            compact ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3"
-          }`}
-        >
-          {judgeBreakdown.map((judge) => {
-            const hasCriteriaNotes = (judge.criteriaScores || []).some(
-              (cs) => cs.note && cs.note.trim().length > 0
-            );
+          <div
+            className={`grid grid-cols-1 gap-4 ${
+              compact ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3"
+            }`}
+          >
+            {judgeBreakdown.map((judge) => {
+              const hasCriteriaNotes = (judge.criteriaScores || []).some(
+                (cs) => cs.note && cs.note.trim().length > 0
+              );
 
-            return (
-              <div
-                key={judge.judgeId}
-                className="flex flex-col rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-3"
-              >
-                <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-white/10">
-                  <span className="font-semibold text-sm text-[#7D8CFF] truncate">
-                    {judge.judgeName}
-                  </span>
-                  <span className="text-xs font-medium text-text-secondary shrink-0 tabular-nums">
-                    Skor: {judge.averageScore.toFixed(2)}
-                  </span>
-                </div>
+              return (
+                <div
+                  key={judge.judgeId}
+                  className="flex flex-col rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-3"
+                >
+                  <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-white/10">
+                    <span className="font-semibold text-sm text-[#7D8CFF] truncate">
+                      {judge.judgeName}
+                    </span>
+                    <span className="text-xs font-medium text-text-secondary shrink-0 tabular-nums">
+                      Skor: {judge.averageScore.toFixed(2)}
+                    </span>
+                  </div>
 
-                {/* General Feedback */}
-                <div className="space-y-1">
-                  <span className="block text-xs font-medium text-white/55">
-                    Catatan Umum
-                  </span>
-                  {judge.feedback ? (
-                    <p className="text-xs text-white/85 leading-relaxed whitespace-pre-line">
-                      {judge.feedback}
-                    </p>
-                  ) : (
-                    <p className="text-xs text-text-secondary">
-                      Tidak ada catatan umum dari juri ini.
-                    </p>
+                  {/* General Feedback */}
+                  <div className="space-y-1">
+                    <span className="block text-xs font-medium text-white/55">
+                      Catatan Umum
+                    </span>
+                    {judge.feedback ? (
+                      <p className="text-xs text-white/85 leading-relaxed whitespace-pre-line">
+                        {judge.feedback}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-text-secondary">
+                        Tidak ada catatan umum dari juri ini.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Notes per Criteria */}
+                  {hasCriteriaNotes && (
+                    <div className="space-y-2 pt-2.5 border-t border-white/10">
+                      <span className="block text-xs font-medium text-white/55">
+                        Catatan per Kriteria
+                      </span>
+                      <div className="space-y-2">
+                        {judge.criteriaScores
+                          ?.filter((cs) => cs.note && cs.note.trim().length > 0)
+                          .map((cs) => (
+                            <div key={cs.criteriaId} className="space-y-0.5 text-xs">
+                              <span className="font-medium text-white/90 block">
+                                {cs.criteriaName}
+                              </span>
+                              <span className="text-white/70 block leading-relaxed">
+                                {cs.note}
+                              </span>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
                   )}
                 </div>
-
-                {/* Notes per Criteria */}
-                {hasCriteriaNotes && (
-                  <div className="space-y-2 pt-2.5 border-t border-white/10">
-                    <span className="block text-xs font-medium text-white/55">
-                      Catatan per Kriteria
-                    </span>
-                    <div className="space-y-2">
-                      {judge.criteriaScores
-                        ?.filter((cs) => cs.note && cs.note.trim().length > 0)
-                        .map((cs) => (
-                          <div key={cs.criteriaId} className="space-y-0.5 text-xs">
-                            <span className="font-medium text-white/90 block">
-                              {cs.criteriaName}
-                            </span>
-                            <span className="text-white/70 block leading-relaxed">
-                              {cs.note}
-                            </span>
-                          </div>
-                        ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -26,11 +26,13 @@ import {
   Medal,
   Users,
   Award,
+  Settings,
 } from "lucide-react";
 
 const mainLinks = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutGrid },
   { href: "/admin/competitions", label: "Kompetisi", icon: Medal },
+  { href: "/admin/settings", label: "Pengaturan", icon: Settings },
   { href: "/admin/teams", label: "Registered Team", icon: FileText },
   { href: "/admin/documents", label: "Verified Team", icon: CheckCircle2 },
   { href: "/admin/demographics", label: "Demografi Peserta", icon: BarChart3 },

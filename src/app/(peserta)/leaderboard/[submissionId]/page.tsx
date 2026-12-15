@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { apiClient } from "@/lib/api-client";
 import { AnnouncementScoringTable } from "@/components/peserta/announcement-scoring-table";
+import { useLeaderboardSettings } from "@/hooks/use-leaderboard-settings";
 import type { TeamAnnouncementEvaluation } from "@/types/api";
 
 interface WorkLink {
@@ -85,6 +86,7 @@ function StatusBadge({ round, isFinalist, winnerRank }: { round: string; isFinal
 function LeaderboardDetailContent() {
   const params = useParams();
   const searchParams = useSearchParams();
+  const { settings } = useLeaderboardSettings();
   const submissionIdRaw = params.submissionId;
   const submissionId = Array.isArray(submissionIdRaw) ? submissionIdRaw[0] : submissionIdRaw;
   const round = searchParams.get("round") === "FINAL" ? "FINAL" : "PENYISIHAN";
@@ -167,14 +169,18 @@ function LeaderboardDetailContent() {
             <span className="block text-xs text-white/50">Babak</span>
             <span>{(data.round ?? round) === "FINAL" ? "Final" : "Penyisihan"}</span>
           </div>
-          <div>
-            <span className="block text-xs text-white/50">Kode Tim</span>
-            <span>{data.teamCode || "-"}</span>
-          </div>
-          <div>
-            <span className="block text-xs text-white/50">Leader</span>
-            <span>{data.leaderName || "-"}</span>
-          </div>
+          {settings.showTeamCode && (
+            <div>
+              <span className="block text-xs text-white/50">Kode Tim</span>
+              <span>{data.teamCode || "-"}</span>
+            </div>
+          )}
+          {settings.showLeaderName && (
+            <div>
+              <span className="block text-xs text-white/50">Leader</span>
+              <span>{data.leaderName || "-"}</span>
+            </div>
+          )}
           <div>
             <span className="block text-xs text-white/50">Karya</span>
             <span>{data.projectTitle || "-"}</span>
@@ -190,38 +196,42 @@ function LeaderboardDetailContent() {
       </div>
 
       {/* Karya peserta: SD = Live Deployment, UI/UX = Prototype */}
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
-        <h2 className="text-base font-semibold text-white mb-4">
-          Karya Peserta
-          {data.workLink?.label ? ` — ${data.workLink.label}` : ""}
-        </h2>
+      {settings.showWorkLink && (
+        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
+          <h2 className="text-base font-semibold text-white mb-4">
+            Karya Peserta
+            {data.workLink?.label ? ` — ${data.workLink.label}` : ""}
+          </h2>
 
-        {workLinkUrl ? (
-          <a
-            href={workLinkUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-[#7D8CFF] hover:text-white hover:border-white/40 transition-colors break-all"
-          >
-            {data.workLink?.label ?? "Buka Karya"}
-            <span className="text-white/50 text-xs">{workLinkUrl}</span>
-          </a>
-        ) : (
-          <p className="text-sm text-white/50">
-            {data.competitionSlug === "software-development"
-              ? "Link Live Deployment belum tersedia."
-              : data.competitionSlug === "ui-ux"
-              ? "Link Prototype belum tersedia."
-              : "Link karya belum tersedia."}
-          </p>
-        )}
-      </div>
+          {workLinkUrl ? (
+            <a
+              href={workLinkUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-[#7D8CFF] hover:text-white hover:border-white/40 transition-colors break-all"
+            >
+              {data.workLink?.label ?? "Buka Karya"}
+              <span className="text-white/50 text-xs">{workLinkUrl}</span>
+            </a>
+          ) : (
+            <p className="text-sm text-white/50">
+              {data.competitionSlug === "software-development"
+                ? "Link Live Deployment belum tersedia."
+                : data.competitionSlug === "ui-ux"
+                ? "Link Prototype belum tersedia."
+                : "Link karya belum tersedia."}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Semua nilai juri per kriteria + per juri */}
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
-        <h2 className="text-base font-semibold text-white mb-2">Semua Nilai Juri</h2>
-        <AnnouncementScoringTable evaluation={evaluation} />
-      </div>
+      {settings.showJudgeScores && (
+        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6">
+          <h2 className="text-base font-semibold text-white mb-2">Semua Nilai Juri</h2>
+          <AnnouncementScoringTable evaluation={evaluation} showNotes={settings.showNotes} />
+        </div>
+      )}
     </div>
   );
 }

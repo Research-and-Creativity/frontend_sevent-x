@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { apiClient } from "@/lib/api-client";
+import { useLeaderboardSettings } from "@/hooks/use-leaderboard-settings";
 
 interface RankingItem {
   rank: number;
@@ -40,6 +41,9 @@ const ROUNDS = [
 
 const SELECT_CLASS =
   "rounded-lg border border-white/20 bg-[#15161A] px-3 py-2 text-sm text-white focus:outline-none focus:border-white/50 cursor-pointer [&>option]:bg-[#15161A]";
+
+// Waktu saat halaman dibuka, dibekukan di level modul supaya render tetap murni.
+const PAGE_LOADED_AT = Date.now();
 
 function podiumRowClass(rank: number): string {
   switch (rank) {
@@ -99,12 +103,10 @@ function rankBadge(
 }
 
 export function LeaderboardPage() {
-  // Leaderboard baru dapat diakses mulai 11 Desember 2026 pukul 00:00 WIB.
-  const [isAvailable] = useState(() => {
-    const now = new Date();
-    const availableFrom = new Date("2026-12-11T00:00:00+07:00");
-    return now >= availableFrom;
-  });
+  // Tanggal tayang & kolom yang tampil diatur admin lewat /admin/settings.
+  const { settings, isLoading: isSettingsLoading } = useLeaderboardSettings();
+  const visibleAt = settings.visibleAt ? new Date(settings.visibleAt) : null;
+  const isAvailable = !visibleAt || PAGE_LOADED_AT >= visibleAt.getTime();
 
   const [competitionSlug, setCompetitionSlug] = useState(COMPETITIONS[0].slug);
   const [round, setRound] = useState<string>("PENYISIHAN");
@@ -135,6 +137,22 @@ export function LeaderboardPage() {
     COMPETITIONS.find((c) => c.slug === competitionSlug)?.name ?? competitionSlug;
   const roundLabel = ROUNDS.find((r) => r.value === round)?.label ?? round;
 
+  const visibleAtLabel = visibleAt?.toLocaleString("id-ID", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Asia/Jakarta",
+  });
+
+  // Tunggu pengaturan selesai dimuat supaya tidak muncul pesan "belum tersedia"
+  // sesaat padahal leaderboard sudah tayang.
+  if (isSettingsLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <p className="text-white/60">Loading leaderboard...</p>
+      </div>
+    );
+  }
+
   // Jika belum tanggal, tampilkan pesan menunggu
   if (!isAvailable) {
     return (
@@ -156,7 +174,7 @@ export function LeaderboardPage() {
           <h1 className="font-display text-2xl font-bold text-white mb-4">Leaderboard</h1>
           <p className="text-white/60 text-lg mb-8">
             Leaderboard akan tersedia mulai{" "}
-            <strong>11 Desember 2026 pukul 00:00 WIB</strong>.
+            <strong>{visibleAtLabel ?? "waktu yang akan diumumkan panitia"}</strong>.
           </p>
           <p className="text-white/50 text-sm">
             Silakan kembali pada tanggal tersebut untuk melihat peringkat tim.
@@ -236,10 +254,10 @@ export function LeaderboardPage() {
             <tr className="text-white text-sm border-b border-white/10">
               <th className="p-4 text-left">#</th>
               <th className="p-4 text-left">Tim</th>
-              <th className="p-4 text-left">Kode</th>
-              <th className="p-4 text-left">Leader</th>
+              {settings.showTeamCode && <th className="p-4 text-left">Kode</th>}
+              {settings.showLeaderName && <th className="p-4 text-left">Leader</th>}
               <th className="p-4 text-left text-[#7D8CFF]">Skor Akhir</th>
-              <th className="p-4 text-left">Detail</th>
+              {settings.showDetailLink && <th className="p-4 text-left">Detail</th>}
             </tr>
           </thead>
           <tbody>
@@ -270,25 +288,26 @@ export function LeaderboardPage() {
                       )}
                     </div>
                   </td>
-                  <td className="p-4">{r.teamCode}</td>
-                  <td className="p-4">{r.leaderName || "-"}</td>
+                  {settings.showTeamCode && <td className="p-4">{r.teamCode}</td>}
+                  {settings.showLeaderName && <td className="p-4">{r.leaderName || "-"}</td>}
                   <td className="p-4 text-[#7D8CFF] font-medium">
                     {r.finalScore.toFixed(2)}
                   </td>
-                  <td className="p-4">
-                    {hasSubmission && r.submissionId ? (
-                      <Link
-                        href={`/leaderboard/${r.submissionId}?round=${round}`}
-                        className="text-[#7D8CFF] hover:text-white transition-colors text-xs font-medium"
-                      >
-                        Detail
-                      </Link>
-                    ) : (
-                      <span className="text-white/30">-</span>
-                    )}
-                  </td>
-                </tr>
-              );
+                  {settings.showDetailLink && (
+                    <td className="p-4">
+                      {hasSubmission && r.submissionId ? (
+                        <Link
+                          href={`/leaderboard/${r.submissionId}?round=${round}`}
+                          className="text-[#7D8CFF] hover:text-white transition-colors text-xs font-medium"
+                        >
+                          Detail
+                        </Link>
+                      ) : (
+                        <span className="text-white/30">-</span>
+                      )}
+                    </td>
+                  )}
+                </tr>              );
             })}
           </tbody>
         </table>
