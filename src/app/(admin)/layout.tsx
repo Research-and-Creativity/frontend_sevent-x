@@ -27,11 +27,13 @@ import {
   Users,
   Award,
   Settings,
+  CalendarClock,
 } from "lucide-react";
 
 const mainLinks = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutGrid },
   { href: "/admin/competitions", label: "Kompetisi", icon: Medal },
+  { href: "/admin/timeline", label: "Timeline", icon: CalendarClock },
   { href: "/admin/settings", label: "Pengaturan", icon: Settings },
   { href: "/admin/teams", label: "Registered Team", icon: FileText },
   { href: "/admin/documents", label: "Verified Team", icon: CheckCircle2 },
