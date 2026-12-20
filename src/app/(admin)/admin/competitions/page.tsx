@@ -90,7 +90,9 @@ export default function AdminCompetitionsPage() {
   const [editingComp, setEditingComp] = useState<Competition | null>(null);
   const [editName, setEditName] = useState("");
   const [editDesc, setEditDesc] = useState("");
+  const [editMinMember, setEditMinMember] = useState<number>(1);
   const [editMaxMember, setEditMaxMember] = useState<number>(5);
+  const [editMeetUrl, setEditMeetUrl] = useState("");
   const editMemberLimits = getTeamMemberLimits(editingComp?.slug);
 
   // State pengaturan sertifikat
@@ -228,21 +230,19 @@ export default function AdminCompetitionsPage() {
     setEditName(comp.name);
     setEditDesc(comp.description || "");
     const limits = getTeamMemberLimits(comp.slug);
-    setEditMaxMember(Math.min(limits.max, Math.max(limits.min, comp.maxMember || limits.max)));
+    const min = (comp as any).minMember ?? limits.min;
+    const max = comp.maxMember || limits.max;
+    setEditMinMember(min);
+    setEditMaxMember(Math.min(Math.max(max, min), 10));
+    setEditMeetUrl((comp as any).meetUrl || "");
   };
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingComp) return;
 
-    if (
-      !Number.isInteger(editMaxMember) ||
-      editMaxMember < editMemberLimits.min ||
-      editMaxMember > editMemberLimits.max
-    ) {
-      toast.error(
-        `Jumlah anggota tim harus diatur antara ${editMemberLimits.min} dan ${editMemberLimits.max} orang.`,
-      );
+    if (!Number.isInteger(editMinMember) || !Number.isInteger(editMaxMember) || editMinMember < 1 || editMaxMember < editMinMember || editMaxMember > 10) {
+      toast.error("Jumlah anggota tim tidak valid (min 1, maks 10, min <= maks).");
       return;
     }
 
@@ -251,8 +251,10 @@ export default function AdminCompetitionsPage() {
       payload: {
         name: editName.trim(),
         description: editDesc.trim(),
+        minMember: editMinMember,
         maxMember: editMaxMember,
-      },
+        meetUrl: editMeetUrl.trim() || null,
+      } as any,
     });
   };
 
@@ -642,8 +644,7 @@ export default function AdminCompetitionsPage() {
                       </p>
 
                       <p className="mt-2 text-xs text-white/40">
-                        Maks {comp.maxMember} anggota · Aturan {limits.min}–{limits.max} anggota ·{" "}
-                        {certificateStatus}
+                        Anggota {(comp as any).minMember ?? limits.min}–{comp.maxMember} orang · {certificateStatus}
                       </p>
 
                       {comp.certificateDriveUrl && (
@@ -841,18 +842,42 @@ export default function AdminCompetitionsPage() {
               />
             </div>
 
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className={labelClass}>Min Anggota per Tim</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  step={1}
+                  required
+                  value={editMinMember}
+                  onChange={(e) => setEditMinMember(Number(e.target.value))}
+                  className={inputClass}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className={labelClass}>Maks Anggota per Tim</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  step={1}
+                  required
+                  value={editMaxMember}
+                  onChange={(e) => setEditMaxMember(Number(e.target.value))}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
             <div className="space-y-1.5">
-              <label className={labelClass}>
-                Maks Anggota per Tim ({editMemberLimits.min}–{editMemberLimits.max})
-              </label>
+              <label className={labelClass}>Link Google Meet (TM Final)</label>
               <input
-                type="number"
-                min={editMemberLimits.min}
-                max={editMemberLimits.max}
-                step={1}
-                required
-                value={editMaxMember}
-                onChange={(e) => setEditMaxMember(Number(e.target.value))}
+                type="url"
+                value={editMeetUrl}
+                onChange={(e) => setEditMeetUrl(e.target.value)}
+                placeholder="https://meet.google.com/..."
                 className={inputClass}
               />
             </div>
