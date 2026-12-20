@@ -27,8 +27,8 @@ export const metadata: Metadata = {
   keywords: [
     "SEVENT",
     "SEVENT X",
-    "SEVENT 2026",
-    "SEVENT Telkom University",
+    "SEVENT",
+    "SEVENT X",
     "kompetisi software engineering",
     "lomba software development",
     "lomba UI/UX",

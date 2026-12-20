@@ -231,7 +231,7 @@ export default function PesertaDashboardPage() {
     eligibility?.requirements?.allMembersDocumentsApproved ?? false;
 
   const memberCount = team?.members?.length ?? 0;
-  const memberLimits = getTeamMemberLimits(team?.competition?.slug);
+  const memberLimits = team?.competition ? getTeamMemberLimits(team.competition.slug) : { min: 1, max: 5 };
   const maxMembers = team?.competition
     ? Math.min(team.competition.maxMember, memberLimits.max)
     : undefined;

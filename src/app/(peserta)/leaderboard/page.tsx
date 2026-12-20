@@ -30,8 +30,8 @@ interface LeaderboardPayload {
 }
 
 const COMPETITIONS = [
-  { slug: "software-development", name: "Software Development" },
-  { slug: "ui-ux", name: "UI/UX" },
+  { slug: "software-development-2027", name: "Software Development", series: "software-development", year: 2027 },
+  { slug: "ui-ux-2027", name: "UI/UX Design", series: "ui-ux", year: 2027 },
 ];
 
 const ROUNDS = [
@@ -134,7 +134,9 @@ export function LeaderboardPage() {
   });
 
   const competitionLabel =
-    COMPETITIONS.find((c) => c.slug === competitionSlug)?.name ?? competitionSlug;
+    COMPETITIONS.find(
+      (c) => c.slug === competitionSlug || c.series === competitionSlug
+    )?.name ?? competitionSlug;
   const roundLabel = ROUNDS.find((r) => r.value === round)?.label ?? round;
 
   const visibleAtLabel = visibleAt?.toLocaleString("id-ID", {

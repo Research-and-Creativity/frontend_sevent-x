@@ -108,10 +108,17 @@ export function CompetitionsSection() {
             COMPETITION
           </h2>
           <p className="text-sm text-white/50 leading-relaxed">
-            SEVENT X 2026 features two competition categories open to teams:
-            UI/UX Design and Software Development. Each category includes
-            sub-themes derived from the Sustainable Development Goals (SDGs).
-            Choose your competition track and design your best innovation!
+            {(!competitions || competitions.length === 0) ? (
+              "SEVENT X features two competition categories open to teams:"
+            ) : (
+              <>
+                {competitions!.map((c) => (
+                  <p key={c.slug} className="text-white/50">
+                    {c.name} features challenges open to teams.
+                  </p>
+                ))}
+              </>
+            )}
           </p>
         </div>
 

@@ -84,7 +84,9 @@ export default function AdminCompetitionsPage() {
   const [newCompSlug, setNewCompSlug] = useState("");
   const [newCompDesc, setNewCompDesc] = useState("");
   const [newMaxMember, setNewMaxMember] = useState<number>(5);
-  const newMemberLimits = getTeamMemberLimits(newCompSlug);
+  // Extract series from slug (pattern: software-development-2027 / ui-ux-2027)
+  const newCompSeries = newCompSlug ? newCompSlug.replace(/-\d{4}$/, '') : 'software-development';
+  const newMemberLimits = getTeamMemberLimits(newCompSeries);
 
   // State edit kompetisi (data umum)
   const [editingComp, setEditingComp] = useState<Competition | null>(null);
@@ -93,7 +95,7 @@ export default function AdminCompetitionsPage() {
   const [editMinMember, setEditMinMember] = useState<number>(1);
   const [editMaxMember, setEditMaxMember] = useState<number>(5);
   const [editMeetUrl, setEditMeetUrl] = useState("");
-  const editMemberLimits = getTeamMemberLimits(editingComp?.slug);
+  const editMemberLimits = editingComp ? getTeamMemberLimits(editingComp.series) : { min: 1, max: 5 };
 
   // State pengaturan sertifikat
   const [certComp, setCertComp] = useState<Competition | null>(null);
@@ -204,7 +206,7 @@ export default function AdminCompetitionsPage() {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "");
-    const limits = getTeamMemberLimits(slug);
+    const limits = getTeamMemberLimits(slug.replace(/-\d{4}$/, ''));
 
     if (
       !Number.isInteger(newMaxMember) ||
@@ -229,7 +231,7 @@ export default function AdminCompetitionsPage() {
     setEditingComp(comp);
     setEditName(comp.name);
     setEditDesc(comp.description || "");
-    const limits = getTeamMemberLimits(comp.slug);
+    const limits = getTeamMemberLimits(comp.series);
     const min = (comp as any).minMember ?? limits.min;
     const max = comp.maxMember || limits.max;
     setEditMinMember(min);
@@ -612,7 +614,7 @@ export default function AdminCompetitionsPage() {
         ) : (
           <div className="space-y-3">
             {competitions.map((comp) => {
-              const limits = getTeamMemberLimits(comp.slug);
+              const limits = getTeamMemberLimits(comp.series);
               const certificateStatus = !comp.certificateDriveUrl
                 ? "Folder sertifikat belum diatur"
                 : comp.certificateEnabled
@@ -721,7 +723,7 @@ export default function AdminCompetitionsPage() {
                   setNewCompName(e.target.value);
                   if (!newCompSlug) {
                     const slug = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-                    const limits = getTeamMemberLimits(slug);
+                    const limits = getTeamMemberLimits(slug.replace(/-\d{4}$/, ''));
                     setNewCompSlug(slug);
                     setNewMaxMember((current) =>
                       Math.min(limits.max, Math.max(limits.min, current)),
@@ -742,7 +744,7 @@ export default function AdminCompetitionsPage() {
                   value={newCompSlug}
                   onChange={(e) => {
                     const slug = e.target.value;
-                    const limits = getTeamMemberLimits(slug);
+                    const limits = getTeamMemberLimits(slug.replace(/-\d{4}$/, ''));
                     setNewCompSlug(slug);
                     setNewMaxMember((current) =>
                       Math.min(limits.max, Math.max(limits.min, current)),

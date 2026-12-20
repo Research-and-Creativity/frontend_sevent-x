@@ -40,6 +40,8 @@ export interface Competition {
   id: string;
   name: string;
   slug: string;
+  series: string;
+  year: number;
   description: string;
   maxMember: number;
   isActive: boolean;

@@ -8,6 +8,10 @@ const TEAM_MEMBER_LIMITS: Record<string, TeamMemberLimits> = {
   "ui-ux": { min: 1, max: 3 },
 };
 
-export function getTeamMemberLimits(slug?: string): TeamMemberLimits {
-  return slug ? TEAM_MEMBER_LIMITS[slug] ?? { min: 1, max: 5 } : { min: 1, max: 5 };
+/**
+ * Ambil batas anggota berdasarkan series kompetisi (software-development / ui-ux).
+ * Fallback ke {min:1,max:5} kalau series tidak dikenali.
+ */
+export function getTeamMemberLimits(series: string): TeamMemberLimits {
+  return TEAM_MEMBER_LIMITS[series] ?? { min: 1, max: 5 };
 }

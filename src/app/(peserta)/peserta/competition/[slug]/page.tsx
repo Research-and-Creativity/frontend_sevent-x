@@ -366,7 +366,7 @@ export default function CompetitionRegistrationPage() {
     [team],
   );
 
-  const teamMemberLimits = getTeamMemberLimits(slug);
+  const teamMemberLimits = competition?.series ? getTeamMemberLimits(competition.series) : { min: 1, max: 5 };
   const maxTeamMembers = Math.min(
     competition?.maxMember ?? teamMemberLimits.max,
     teamMemberLimits.max,

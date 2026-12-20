@@ -22,9 +22,9 @@ const faqs = [
           dapat mengikuti kompetisi.
         </p>
         <p className={para}>
-          Satu tim terdiri dari 3–5 orang untuk Software Development dan 1–3 orang
-          untuk UI/UX Design. Seluruh anggota tim harus berasal dari institusi
-          yang sama.
+          Satu tim terdiri dari minimal 1 orang hingga maksimal 5 orang,
+          tergantung cabang lomba. Seluruh anggota tim harus berasal dari
+          institusi yang sama.
         </p>
       </>
     ),
