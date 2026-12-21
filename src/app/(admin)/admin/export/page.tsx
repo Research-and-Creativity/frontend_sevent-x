@@ -15,7 +15,6 @@ import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/store/auth-store";
 import { getGreeting } from "@/lib/greeting";
 import { useCompetitions } from "@/hooks/use-peserta";
-import { TIMELINE_EVENTS } from "@/config/site";
 
 export default function AdminExportPage() {
   const storeUser = useAuthStore((state) => state.user);
@@ -45,14 +44,6 @@ export default function AdminExportPage() {
     );
     if (dbStage?.startDate) {
       const d = new Date(dbStage.startDate);
-      if (!Number.isNaN(d.getTime())) return d;
-    }
-
-    const siteEvent = TIMELINE_EVENTS.find((e) =>
-      (e.title || "").toLowerCase().includes(keyword.toLowerCase())
-    );
-    if (siteEvent?.start) {
-      const d = new Date(siteEvent.start);
       if (!Number.isNaN(d.getTime())) return d;
     }
 

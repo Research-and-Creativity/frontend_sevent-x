@@ -3,11 +3,9 @@
 import { useState } from "react";
 import { Download, Clipboard, ClipboardCheck, RotateCcw } from "lucide-react";
 import campaignData from "./campaign-data";
-import type { CampaignCompetition } from "./campaign-data";
-import type { CaptionValues } from "./types";
+import type { CaptionValues, TwibbonCompetitionOption } from "./types";
 
-const { captions, competitions, props: captionProps } = campaignData;
-const competitionKeys = Object.keys(competitions) as CampaignCompetition[];
+const captionProps = campaignData.props;
 
 // Placeholder yang masih kosong dibiarkan apa adanya ("[Nama]", bukan "[nama]")
 // supaya peserta langsung tahu bagian mana yang perlu diisi.
@@ -18,18 +16,26 @@ function fillCaption(template: string, values: CaptionValues) {
 type DownloadProps = {
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   onReset: () => void;
+  competitionKey: string;
+  competitionOptions: TwibbonCompetitionOption[];
+  onCompetitionChange: (key: string) => void;
+  caption: string;
 };
 
-export default function TwibbonDownload({ canvasRef, onReset }: DownloadProps) {
-  const [competition, setCompetition] = useState<CampaignCompetition>(
-    campaignData.defaultCompetition,
-  );
+export default function TwibbonDownload({
+  canvasRef,
+  onReset,
+  competitionKey,
+  competitionOptions,
+  onCompetitionChange,
+  caption,
+}: DownloadProps) {
   const [captionValues, setCaptionValues] = useState<CaptionValues>(() =>
     Object.fromEntries(captionProps.map((key) => [key, ""])),
   );
   const [isCopied, setIsCopied] = useState(false);
 
-  const filledCaption = fillCaption(captions[competition], captionValues);
+  const filledCaption = fillCaption(caption, captionValues);
 
   function handleDownload() {
     const canvas = canvasRef.current;
@@ -72,29 +78,31 @@ export default function TwibbonDownload({ canvasRef, onReset }: DownloadProps) {
       </div>
 
       <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs text-white/50">Kompetisi</span>
-          <div className="flex flex-wrap gap-2">
-            {competitionKeys.map((key) => {
-              const active = competition === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setCompetition(key)}
-                  aria-pressed={active}
-                  className={`cursor-pointer rounded-full border px-4 py-2 text-xs font-medium transition-colors ${
-                    active
-                      ? "border-white bg-white text-[#7C83BC]"
-                      : "border-white/20 text-white/60 hover:bg-white/5 hover:text-white"
-                  }`}
-                >
-                  {competitions[key]}
-                </button>
-              );
-            })}
+        {competitionOptions.length > 1 && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs text-white/50">Kompetisi</span>
+            <div className="flex flex-wrap gap-2">
+              {competitionOptions.map((option) => {
+                const active = competitionKey === option.key;
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    onClick={() => onCompetitionChange(option.key)}
+                    aria-pressed={active}
+                    className={`cursor-pointer rounded-full border px-4 py-2 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-white bg-white text-[#7C83BC]"
+                        : "border-white/20 text-white/60 hover:bg-white/5 hover:text-white"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         {captionProps.map((key) => (
           <div key={key} className="flex flex-col gap-1.5">

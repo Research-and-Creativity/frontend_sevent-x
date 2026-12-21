@@ -16,11 +16,11 @@ export interface LeaderboardSettings {
 export const LEADERBOARD_SETTINGS_QUERY_KEY = ["leaderboard-settings"] as const;
 
 /**
- * Nilai cadangan bila API belum/tidak bisa diakses, supaya halaman leaderboard
- * tetap punya perilaku yang sama seperti sebelum fitur pengaturan ada.
+ * Nilai cadangan bila API belum/tidak bisa diakses. visibleAt null berarti
+ * leaderboard langsung tayang alih-alih memakai tanggal hardcode edisi lama.
  */
 export const LEADERBOARD_SETTINGS_FALLBACK: LeaderboardSettings = {
-  visibleAt: "2026-12-11T00:00:00+07:00",
+  visibleAt: null,
   showNotes: false,
   showJudgeScores: true,
   showWorkLink: true,

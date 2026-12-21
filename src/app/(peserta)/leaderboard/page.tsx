@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { apiClient } from "@/lib/api-client";
 import { useLeaderboardSettings } from "@/hooks/use-leaderboard-settings";
+import { useCompetitions } from "@/hooks/use-peserta";
 
 interface RankingItem {
   rank: number;
@@ -28,11 +29,6 @@ interface LeaderboardPayload {
   published: boolean;
   rankings: RankingItem[];
 }
-
-const COMPETITIONS = [
-  { slug: "software-development-2027", name: "Software Development", series: "software-development", year: 2027 },
-  { slug: "ui-ux-2027", name: "UI/UX Design", series: "ui-ux", year: 2027 },
-];
 
 const ROUNDS = [
   { value: "PENYISIHAN", label: "Penyisihan" },
@@ -108,13 +104,24 @@ export function LeaderboardPage() {
   const visibleAt = settings.visibleAt ? new Date(settings.visibleAt) : null;
   const isAvailable = !visibleAt || PAGE_LOADED_AT >= visibleAt.getTime();
 
-  const [competitionSlug, setCompetitionSlug] = useState(COMPETITIONS[0].slug);
+  const { data: competitions = [], isLoading: isCompetitionsLoading } = useCompetitions();
+  const competitionOptions = competitions
+    .filter((c) => c.isActive)
+    .map((c) => ({ slug: c.slug, name: c.name, series: c.series }));
+
+  const [selectedCompetitionSlug, setSelectedCompetitionSlug] = useState("");
   const [round, setRound] = useState<string>("PENYISIHAN");
+  const selectedIsValid = competitionOptions.some(
+    (c) => c.slug === selectedCompetitionSlug,
+  );
+  const competitionSlug = selectedIsValid
+    ? selectedCompetitionSlug
+    : competitionOptions[0]?.slug ?? "";
 
   const { data, isLoading, isError } = useQuery<LeaderboardPayload | null>({
     queryKey: ["leaderboard-public", competitionSlug, round],
     queryFn: async () => {
-      if (!isAvailable) return null;
+      if (!isAvailable || !competitionSlug) return null;
       const res = await apiClient.get("/api/announcements/rankings-public", {
         params: { competitionSlug, round },
       });
@@ -130,12 +137,12 @@ export function LeaderboardPage() {
       } as LeaderboardPayload;
     },
     staleTime: 5 * 60 * 1000,
-    enabled: isAvailable,
+    enabled: isAvailable && !isCompetitionsLoading && Boolean(competitionSlug),
   });
 
   const competitionLabel =
-    COMPETITIONS.find(
-      (c) => c.slug === competitionSlug || c.series === competitionSlug
+    competitionOptions.find(
+      (c) => c.slug === competitionSlug || c.series === competitionSlug,
     )?.name ?? competitionSlug;
   const roundLabel = ROUNDS.find((r) => r.value === round)?.label ?? round;
 
@@ -198,10 +205,14 @@ export function LeaderboardPage() {
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={competitionSlug}
-            onChange={(e) => setCompetitionSlug(e.target.value)}
+            onChange={(e) => setSelectedCompetitionSlug(e.target.value)}
             className={SELECT_CLASS}
+            disabled={competitionOptions.length === 0}
           >
-            {COMPETITIONS.map((c) => (
+            {competitionOptions.length === 0 && (
+              <option value="">Belum ada kompetisi aktif</option>
+            )}
+            {competitionOptions.map((c) => (
               <option key={c.slug} value={c.slug}>
                 {c.name}
               </option>

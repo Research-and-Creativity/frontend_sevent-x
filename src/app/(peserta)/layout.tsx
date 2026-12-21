@@ -11,6 +11,10 @@ import { toast } from "sonner";
 import { LayoutGrid, LogOut, Medal, Trophy, User, Menu, X, Award } from "lucide-react";
 import { useAnnouncementNotifications } from "@/hooks/use-peserta";
 import { useCertificateStatus } from "@/hooks/use-certificate";
+import { useLeaderboardSettings } from "@/hooks/use-leaderboard-settings";
+
+// Waktu saat halaman dibuka, dibekukan di level modul agar render tetap murni.
+const NAV_LOADED_AT = Date.now();
 
 const mainLinks = [
   { href: "/peserta/dashboard", label: "Overview", icon: LayoutGrid },
@@ -37,9 +41,13 @@ function SidebarContent({
   userTeamSlug?: string | null;
   showCertificate?: boolean;
 }) {
-  // Tanggal leaderboard bisa diakses: 11 Des 2026 pukul 00:00 WIB
-  const AVAILABLE_FROM = new Date("2026-12-11T00:00:00+07:00");
-  const isLeaderboardAvailable = new Date() >= AVAILABLE_FROM;
+  // Tanggal leaderboard mengikuti pengaturan admin di /admin/settings.
+  const { settings: leaderboardSettings } = useLeaderboardSettings();
+  const leaderboardVisibleAt = leaderboardSettings.visibleAt
+    ? new Date(leaderboardSettings.visibleAt)
+    : null;
+  const isLeaderboardAvailable =
+    !leaderboardVisibleAt || NAV_LOADED_AT >= leaderboardVisibleAt.getTime();
 
   return (
     <>

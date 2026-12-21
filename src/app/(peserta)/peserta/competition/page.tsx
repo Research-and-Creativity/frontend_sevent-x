@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { ArrowRight, Plus, X, ExternalLink, Lock } from "lucide-react";
-import { RULEBOOK_LINKS } from "@/config/site";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -351,18 +350,20 @@ export default function PesertaCompetitionPage() {
           Pilih kompetisi, lalu buat tim baru atau bergabung dengan kode tim.
         </p>
         <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
-          {Object.entries(RULEBOOK_LINKS).map(([slug, r]) => (
-            <a
-              key={slug}
-              href={r.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-white/60 transition-colors hover:text-white"
-            >
-              <ExternalLink className="h-3 w-3" />
-              {r.label}
-            </a>
-          ))}
+          {competitions
+            .filter((c) => Boolean(c.rulebookUrl))
+            .map((c) => (
+              <a
+                key={c.slug}
+                href={c.rulebookUrl || undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-white/60 transition-colors hover:text-white"
+              >
+                <ExternalLink className="h-3 w-3" />
+                {c.name} Guidebook
+              </a>
+            ))}
         </div>
       </div>
 

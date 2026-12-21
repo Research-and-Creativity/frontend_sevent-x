@@ -95,7 +95,14 @@ export default function AdminCompetitionsPage() {
   const [editMinMember, setEditMinMember] = useState<number>(1);
   const [editMaxMember, setEditMaxMember] = useState<number>(5);
   const [editMeetUrl, setEditMeetUrl] = useState("");
-  const editMemberLimits = editingComp ? getTeamMemberLimits(editingComp.series) : { min: 1, max: 5 };
+  const [editRulebookUrl, setEditRulebookUrl] = useState("");
+  const [editProposalTemplateUrl, setEditProposalTemplateUrl] = useState("");
+  const [editPaymentAmount, setEditPaymentAmount] = useState("");
+  const [editPrizePool, setEditPrizePool] = useState("");
+  const [editTwibbonFrameUrl, setEditTwibbonFrameUrl] = useState("");
+  const [editTwibbonCaption, setEditTwibbonCaption] = useState("");
+  const [editIsActive, setEditIsActive] = useState(true);
+  const [editActiveRound, setEditActiveRound] = useState<"PENYISIHAN" | "FINAL">("PENYISIHAN");
 
   // State pengaturan sertifikat
   const [certComp, setCertComp] = useState<Competition | null>(null);
@@ -199,6 +206,10 @@ export default function AdminCompetitionsPage() {
       toast.error("Nama kompetisi wajib diisi.");
       return;
     }
+    if (newCompDesc.trim().length < 5) {
+      toast.error("Deskripsi kompetisi minimal 5 karakter.");
+      return;
+    }
 
     const slug =
       newCompSlug.trim() ||
@@ -232,11 +243,19 @@ export default function AdminCompetitionsPage() {
     setEditName(comp.name);
     setEditDesc(comp.description || "");
     const limits = getTeamMemberLimits(comp.series);
-    const min = (comp as any).minMember ?? limits.min;
+    const min = comp.minMember ?? limits.min;
     const max = comp.maxMember || limits.max;
     setEditMinMember(min);
     setEditMaxMember(Math.min(Math.max(max, min), 10));
-    setEditMeetUrl((comp as any).meetUrl || "");
+    setEditMeetUrl(comp.meetUrl || "");
+    setEditRulebookUrl(comp.rulebookUrl || "");
+    setEditProposalTemplateUrl(comp.proposalTemplateUrl || "");
+    setEditPaymentAmount(comp.paymentAmount || "");
+    setEditPrizePool(comp.prizePool || "");
+    setEditTwibbonFrameUrl(comp.twibbonFrameUrl || "");
+    setEditTwibbonCaption(comp.twibbonCaption || "");
+    setEditIsActive(Boolean(comp.isActive));
+    setEditActiveRound(comp.activeRound === "FINAL" ? "FINAL" : "PENYISIHAN");
   };
 
   const handleSaveEdit = (e: React.FormEvent) => {
@@ -248,15 +267,49 @@ export default function AdminCompetitionsPage() {
       return;
     }
 
+    const desc = editDesc.trim();
+    if (desc.length > 0 && desc.length < 5) {
+      toast.error("Deskripsi kompetisi minimal 5 karakter (atau kosongkan).");
+      return;
+    }
+
+    const urlFields: Array<{ label: string; value: string }> = [
+      { label: "Link Google Meet", value: editMeetUrl },
+      { label: "Link Guidebook", value: editRulebookUrl },
+      { label: "Link Template Proposal", value: editProposalTemplateUrl },
+      { label: "URL Frame Twibbon", value: editTwibbonFrameUrl },
+    ];
+    for (const field of urlFields) {
+      const value = field.value.trim();
+      if (value && !/^https?:\/\//i.test(value)) {
+        toast.error(`${field.label} harus diawali http:// atau https://`);
+        return;
+      }
+    }
+
+    const paymentAmount = editPaymentAmount.trim();
+    if (paymentAmount.length > 100) {
+      toast.error("Nominal biaya maksimal 100 karakter.");
+      return;
+    }
+
     editMutation.mutate({
       slug: editingComp.slug,
       payload: {
         name: editName.trim(),
-        description: editDesc.trim(),
+        ...(desc.length >= 5 ? { description: desc } : {}),
         minMember: editMinMember,
         maxMember: editMaxMember,
+        isActive: editIsActive,
+        activeRound: editActiveRound,
+        prizePool: editPrizePool.trim() || null,
         meetUrl: editMeetUrl.trim() || null,
-      } as any,
+        rulebookUrl: editRulebookUrl.trim() || null,
+        proposalTemplateUrl: editProposalTemplateUrl.trim() || null,
+        paymentAmount: paymentAmount || null,
+        twibbonFrameUrl: editTwibbonFrameUrl.trim() || null,
+        twibbonCaption: editTwibbonCaption.trim() || null,
+      },
     });
   };
 
@@ -646,7 +699,16 @@ export default function AdminCompetitionsPage() {
                       </p>
 
                       <p className="mt-2 text-xs text-white/40">
-                        Anggota {(comp as any).minMember ?? limits.min}–{comp.maxMember} orang · {certificateStatus}
+                        Anggota {comp.minMember ?? limits.min}–{comp.maxMember} orang · Babak{" "}
+                        {comp.activeRound === "FINAL" ? "Final" : "Penyisihan"} · {certificateStatus}
+                      </p>
+
+                      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-white/35">
+                        <span>Biaya: {comp.paymentAmount || "belum diatur"}</span>
+                        <span>Guidebook: {comp.rulebookUrl ? "ada" : "belum diatur"}</span>
+                        <span>Template: {comp.proposalTemplateUrl ? "ada" : "belum diatur"}</span>
+                        <span>TM: {comp.meetUrl ? "ada" : "belum diatur"}</span>
+                        <span>Twibbon: {comp.twibbonFrameUrl || comp.twibbonCaption ? "ada" : "default"}</span>
                       </p>
 
                       {comp.certificateDriveUrl && (
@@ -811,7 +873,7 @@ export default function AdminCompetitionsPage() {
       >
         <DialogContent
           showCloseButton={false}
-          className="rounded-2xl border border-white/10 bg-[#15161A] p-6 text-white sm:max-w-lg sm:p-8"
+          className="max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#15161A] p-6 text-white sm:max-w-2xl sm:p-8"
         >
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -884,6 +946,77 @@ export default function AdminCompetitionsPage() {
               />
             </div>
 
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className={labelClass}>Link Guidebook / Rulebook</label>
+                <input
+                  type="url"
+                  value={editRulebookUrl}
+                  onChange={(e) => setEditRulebookUrl(e.target.value)}
+                  placeholder="https://drive.google.com/..."
+                  className={inputClass}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className={labelClass}>Link Template Proposal</label>
+                <input
+                  type="url"
+                  value={editProposalTemplateUrl}
+                  onChange={(e) => setEditProposalTemplateUrl(e.target.value)}
+                  placeholder="https://drive.google.com/..."
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className={labelClass}>Nominal Biaya Pembayaran</label>
+                <input
+                  type="text"
+                  value={editPaymentAmount}
+                  onChange={(e) => setEditPaymentAmount(e.target.value)}
+                  placeholder="Rp80.000,-"
+                  className={inputClass}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className={labelClass}>Prize Pool</label>
+                <input
+                  type="text"
+                  value={editPrizePool}
+                  onChange={(e) => setEditPrizePool(e.target.value)}
+                  placeholder="Rp 10.000.000"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className={labelClass}>URL Frame Twibbon (opsional)</label>
+              <input
+                type="url"
+                value={editTwibbonFrameUrl}
+                onChange={(e) => setEditTwibbonFrameUrl(e.target.value)}
+                placeholder="https://..."
+                className={inputClass}
+              />
+              <p className="text-[11px] text-white/35">
+                Jika dikosongkan, halaman twibbon memakai frame default. Untuk aset publik, gunakan URL https.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className={labelClass}>Caption Twibbon (opsional)</label>
+              <textarea
+                rows={3}
+                value={editTwibbonCaption}
+                onChange={(e) => setEditTwibbonCaption(e.target.value)}
+                placeholder="Teks caption siap-copy untuk peserta..."
+                className={textareaClass}
+              />
+            </div>
+
             <div className="space-y-1.5">
               <label className={labelClass}>Deskripsi</label>
               <textarea
@@ -892,6 +1025,30 @@ export default function AdminCompetitionsPage() {
                 onChange={(e) => setEditDesc(e.target.value)}
                 className={textareaClass}
               />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className={labelClass}>Babak Aktif</label>
+                <select
+                  value={editActiveRound}
+                  onChange={(e) => setEditActiveRound(e.target.value as "PENYISIHAN" | "FINAL")}
+                  className={inputClass}
+                >
+                  <option value="PENYISIHAN">Penyisihan</option>
+                  <option value="FINAL">Final</option>
+                </select>
+              </div>
+              <div className="flex items-end">
+                <label className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-2.5 text-sm text-white/80">
+                  <input
+                    type="checkbox"
+                    checked={editIsActive}
+                    onChange={(e) => setEditIsActive(e.target.checked)}
+                  />
+                  Kompetisi aktif
+                </label>
+              </div>
             </div>
 
             <div className="flex justify-end gap-3 pt-2">

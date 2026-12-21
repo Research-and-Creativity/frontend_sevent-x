@@ -58,11 +58,12 @@ export function HeroSection() {
     return fromApi?.endDate ?? REGISTRATION_DEADLINE;
   }, [competitions]);
 
-  const isClosed = useMemo(() => {
-    return new Date(registrationDeadline).getTime() <= Date.now();
-  }, [registrationDeadline]);
-
   const time = useCountdown(registrationDeadline);
+  const isClosed =
+    time.days === 0 &&
+    time.hours === 0 &&
+    time.minutes === 0 &&
+    time.seconds === 0;
 
   useGSAP(
     () => {

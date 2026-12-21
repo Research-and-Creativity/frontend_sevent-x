@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import Image from "next/image";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
@@ -8,6 +8,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { prefersReducedMotion } from "@/lib/accessibility";
 import { TIMELINE_EVENTS } from "@/config/site";
 import { mergeLandingEvents } from "@/lib/timeline-events";
+import { useCompetitions } from "@/hooks/use-peserta";
+import type { TimelinePhase } from "@/types/api";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -44,6 +46,13 @@ function formatRange(startISO: string, endISO: string) {
     : `${sDay} ${sMonth} – ${eDay} ${eMonth} ${year}`;
 }
 
+const PHASE_FALLBACK_LABEL: Record<TimelinePhase, string> = {
+  REGISTRATION: "Pendaftaran",
+  UPLOAD_KARYA: "Submission Karya",
+  PENJURIAN: "Penjurian",
+  FINAL: "Final",
+};
+
 const COLS_CLASS: Record<number, string> = {
   1: "md:grid-cols-1",
   2: "md:grid-cols-2",
@@ -52,18 +61,39 @@ const COLS_CLASS: Record<number, string> = {
   5: "md:grid-cols-5",
 };
 
-const events = mergeLandingEvents(TIMELINE_EVENTS).map((event, index) => ({
-  date: formatRange(event.start, event.end),
-  title: event.title,
-  side: (index % 2 === 0 ? "top" : "bottom") as "top" | "bottom",
-}));
-
 export function TimelineSection() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { data: competitions, isLoading } = useCompetitions();
+
+  const events = useMemo(() => {
+    const apiEvents = (competitions ?? [])
+      .flatMap((competition) => competition.timelines ?? [])
+      .map((timeline) => ({
+        phase: timeline.phase,
+        start: timeline.startDate,
+        end: timeline.endDate,
+        title:
+          timeline.stageName?.trim() ||
+          PHASE_FALLBACK_LABEL[timeline.phase] ||
+          timeline.phase,
+        description: timeline.description ?? "",
+      }));
+
+    const source = apiEvents.length > 0 ? apiEvents : TIMELINE_EVENTS;
+
+    return mergeLandingEvents(source).map((event, index) => ({
+      date: formatRange(event.start, event.end),
+      title: event.title,
+      sector: event.phase,
+      description: event.description,
+      side: (index % 2 === 0 ? "top" : "bottom") as "top" | "bottom",
+    }));
+  }, [competitions]);
 
   useGSAP(
     () => {
       if (prefersReducedMotion() || typeof window === "undefined") return;
+      if (isLoading) return;
       gsap.from(".tl-header", {
         opacity: 0,
         y: 30,
@@ -78,7 +108,7 @@ export function TimelineSection() {
         scrollTrigger: { trigger: ".tl-track", start: "top 80%", once: true },
       });
     },
-    { scope: containerRef },
+    { scope: containerRef, dependencies: [isLoading, events.length] },
   );
 
   const gridClass = COLS_CLASS[Math.min(events.length, 5)] ?? "md:grid-cols-1";
@@ -121,14 +151,17 @@ export function TimelineSection() {
           <div className={`grid grid-cols-1 ${gridClass} gap-10 md:gap-4`}>
             {events.map((e, i) => (
               <div
-                key={i}
+                key={`${e.date}-${e.title}-${i}`}
                 className="tl-item relative flex flex-col items-center md:h-80"
               >
                 {/* dot pinned to the horizontal center line */}
                 <div className="hidden md:block absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.8)] z-10" />
                 {e.side === "top" ? (
                   <>
-                    <div className="w-full border border-white/25 rounded-xl px-4 py-5 text-center bg-white/[0.03] shadow-[0_0_20px_rgba(255,255,255,0.08)] md:h-32 flex flex-col justify-center items-center">
+                    <div
+                      title={e.description || undefined}
+                      className="w-full border border-white/25 rounded-xl px-4 py-5 text-center bg-white/[0.03] shadow-[0_0_20px_rgba(255,255,255,0.08)] md:h-32 flex flex-col justify-center items-center"
+                    >
                       <p className="font-display text-lg font-bold text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]">
                         {e.date}
                       </p>
@@ -144,7 +177,10 @@ export function TimelineSection() {
                     <div className="md:hidden" />
                     <div className="hidden md:flex md:flex-col md:items-center md:justify-end md:h-full md:w-full">
                       <div className="w-px h-12 bg-white/25" />
-                      <div className="w-full border border-white/25 rounded-xl px-4 py-5 text-center bg-white/[0.03] shadow-[0_0_20px_rgba(255,255,255,0.08)] md:h-32 flex flex-col justify-center items-center">
+                      <div
+                        title={e.description || undefined}
+                        className="w-full border border-white/25 rounded-xl px-4 py-5 text-center bg-white/[0.03] shadow-[0_0_20px_rgba(255,255,255,0.08)] md:h-32 flex flex-col justify-center items-center"
+                      >
                         <p className="font-display text-lg font-bold text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]">
                           {e.date}
                         </p>
@@ -154,7 +190,10 @@ export function TimelineSection() {
                         </span>
                       </div>
                     </div>
-                    <div className="md:hidden w-full border border-white/25 rounded-xl px-4 py-5 text-center bg-white/[0.03] shadow-[0_0_20px_rgba(255,255,255,0.08)] flex flex-col justify-center items-center">
+                    <div
+                      title={e.description || undefined}
+                      className="md:hidden w-full border border-white/25 rounded-xl px-4 py-5 text-center bg-white/[0.03] shadow-[0_0_20px_rgba(255,255,255,0.08)] flex flex-col justify-center items-center"
+                    >
                       <p className="font-display text-lg font-bold text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]">
                         {e.date}
                       </p>

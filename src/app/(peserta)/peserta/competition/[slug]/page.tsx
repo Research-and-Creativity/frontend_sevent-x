@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Trash2, UploadCloud, ExternalLink, Copy, Pencil } from "lucide-react";
-import { RULEBOOK_LINKS } from "@/config/site";
 import { apiClient } from "@/lib/api-client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -41,7 +40,7 @@ const glassInput =
   "h-14 w-full rounded-full border border-white/25 bg-white/[0.03] px-6 text-sm text-white " +
   "placeholder:text-white/40 focus:outline-none focus:border-[#7D8CFF]/70 transition-colors";
 
-const PAYMENT_AMOUNT = "Rp80.000,-";
+const FALLBACK_PAYMENT_AMOUNT = "Rp80.000,-";
 
 // Label dan flag-nya mengikuti slot unggah di halaman Profile. Keempat dokumen
 // ini juga menjadi syarat kelayakan mengirim karya.
@@ -53,13 +52,6 @@ const MEMBER_VERIFICATION_DOCS = [
 ] as const;
 
 const ACCEPTED_UPLOAD_EXT = ".jpg,.jpeg,.png,.webp,.pdf,.zip,.rar";
-
-// Tautan template proposal per kompetisi (satu folder berisi template Proposal Karya
-// dan Proposal Orisinalitas). Dipakai di bawah kedua dropzone proposal.
-const PROPOSAL_TEMPLATE_URLS: Record<string, string> = {
-  "software-development": "https://drive.google.com/drive/folders/1o53aIbEjoNmFIEcPOp-G_ncghdqOWBpq",
-  "ui-ux": "https://drive.google.com/drive/folders/1LyZZxsMfYACsdgcFIXzQvcOfwCuhmLWq",
-};
 
 function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(0)}MB`;
@@ -108,7 +100,7 @@ function getSubmissionErrorMessage(err: unknown, isFinal: boolean): string {
     const response = (err as {
       response?: {
         status?: number;
-        data?: { message?: string; errorDetail?: Array<{ field?: string; message?: string }> | any; errors?: Array<{ field?: string; message?: string }> };
+        data?: { message?: string; errorDetail?: Array<{ field?: string; message?: string }>; errors?: Array<{ field?: string; message?: string }> };
       };
     }).response;
 
@@ -242,10 +234,13 @@ export default function CompetitionRegistrationPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const slug = typeof params?.slug === "string" ? params.slug : "";
-  const proposalTemplateUrl =
-    PROPOSAL_TEMPLATE_URLS[slug] ?? PROPOSAL_TEMPLATE_URLS["software-development"];
 
   const { data: competition } = useCompetition(slug);
+  const proposalTemplateUrl = competition?.proposalTemplateUrl ?? null;
+  const rulebook = competition?.rulebookUrl
+    ? { label: `${competition.name} Guidebook`, url: competition.rulebookUrl }
+    : null;
+  const paymentAmount = competition?.paymentAmount || FALLBACK_PAYMENT_AMOUNT;
   const { data: team, isLoading: teamLoading } = useUserTeam();
   const { data: eligibility } = useSubmissionEligibility();
   const { data: me } = useUserMe();
@@ -304,7 +299,6 @@ export default function CompetitionRegistrationPage() {
   const isLocked = existingSubmission?.status === "SUBMITTED";
 
   const linkFields = linkFieldsFor(slug, existingSubmission);
-  const rulebook = RULEBOOK_LINKS[slug];
 
   // Proposal yang sudah tersimpan di server. Ditampilkan kembali di kotak
   // unggah sebagai bukti terlampir, supaya peserta tidak mengira filenya
@@ -1001,14 +995,16 @@ export default function CompetitionRegistrationPage() {
                     )}
                   </span>
                 </button>
-                <a
-                  href={proposalTemplateUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#7D8CFF] transition-colors hover:text-white"
-                >
-                  Link template Proposal Karya →
-                </a>
+                {proposalTemplateUrl && (
+                  <a
+                    href={proposalTemplateUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#7D8CFF] transition-colors hover:text-white"
+                  >
+                    Link template Proposal Karya →
+                  </a>
+                )}
               </div>
 
               {/* Proposal Orisinalitas */}
@@ -1067,14 +1063,16 @@ export default function CompetitionRegistrationPage() {
                     )}
                   </span>
                 </button>
-                <a
-                  href={proposalTemplateUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#7D8CFF] transition-colors hover:text-white"
-                >
-                  Link template Proposal Orisinalitas →
-                </a>
+                {proposalTemplateUrl && (
+                  <a
+                    href={proposalTemplateUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#7D8CFF] transition-colors hover:text-white"
+                  >
+                    Link template Proposal Orisinalitas →
+                  </a>
+                )}
               </div>
 
               {/* Action Button */}
@@ -1275,7 +1273,7 @@ export default function CompetitionRegistrationPage() {
                 Pembayaran QRIS
               </h3>
               <p className="mt-3 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
-                {PAYMENT_AMOUNT}
+                {paymentAmount}
               </p>
               <p className="mt-2 text-sm text-text-secondary">
                 Scan QRIS resmi dari panitia melalui Guidebook, lalu unggah bukti pembayaran di

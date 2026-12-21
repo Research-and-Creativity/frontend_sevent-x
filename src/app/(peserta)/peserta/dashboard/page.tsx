@@ -16,10 +16,10 @@ import {
   Copy,
 } from "lucide-react";
 import { toast } from "sonner";
-import { RULEBOOK_LINKS } from "@/config/site";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  useCompetition,
   useCompetitionTimeline,
   useMyAnnouncements,
   useNewsFeed,
@@ -158,6 +158,7 @@ export default function PesertaDashboardPage() {
 
   const { data: user, isLoading: userLoading } = useUserMe();
   const { data: team } = useUserTeam();
+  const { data: competitionDetail } = useCompetition(team?.competition?.slug);
   const { data: userDocuments = [] } = useUserDocuments();
   const { data: submission } = useUserSubmission();
   const { data: timeline = [] } = useCompetitionTimeline(team?.competition?.slug);
@@ -461,15 +462,15 @@ export default function PesertaDashboardPage() {
                   return badge ? <AnnouncementStatusBadge {...badge} /> : null;
                 })()}
             </h2>
-            {team?.competition?.slug && RULEBOOK_LINKS[team.competition.slug] && (
+            {competitionDetail?.rulebookUrl && (
               <a
-                href={RULEBOOK_LINKS[team.competition.slug].url}
+                href={competitionDetail.rulebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.05] px-4 py-1.5 text-xs font-semibold text-white hover:bg-white/10 hover:border-white/40 transition-all shadow-sm"
               >
                 <ExternalLink className="h-3.5 w-3.5 text-[#7D8CFF]" />
-                {RULEBOOK_LINKS[team.competition.slug].label}
+                {competitionDetail.name} Guidebook
               </a>
             )}
           </div>

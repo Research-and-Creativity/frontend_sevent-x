@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CalendarClock, Plus, Save, Trash2, Pencil, X } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
@@ -50,27 +51,46 @@ function fmtWib(iso: string | null | undefined) {
   return d.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }) + " WIB";
 }
 
+const EDITIONS_QUERY_KEY = ["admin-editions"] as const;
+
 export default function AdminTimelinePage() {
-  const [editions, setEditions] = useState<Edition[]>([]);
+  const queryClient = useQueryClient();
   const [year, setYear] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
 
-  const load = async (pickYear?: number) => {
-    setLoading(true);
-    try {
+  const {
+    data: editions = [],
+    isLoading: loading,
+    isError,
+    refetch,
+  } = useQuery<Edition[]>({
+    queryKey: EDITIONS_QUERY_KEY,
+    queryFn: async () => {
       const res = await apiClient.get("/api/admin/editions");
-      const list: Edition[] = res.data?.data ?? [];
-      setEditions(list);
-      const activeYear = list.find((e) => e.competitions.some((c) => c.isActive))?.year ?? list[0]?.year ?? null;
-      setYear((prev) => pickYear ?? prev ?? activeYear);
-    } catch (e) { toast.error(getErrorMessageWithDefault(e, "Gagal memuat data edisi")); }
-    finally { setLoading(false); }
-  };
-  useEffect(() => { load(); }, []);
+      return res.data?.data ?? [];
+    },
+    staleTime: 30 * 1000,
+  });
 
-  const edition = useMemo(() => editions.find((e) => e.year === year) ?? null, [editions, year]);
+  const activeYear =
+    editions.find((e) => e.competitions.some((c) => c.isActive))?.year ??
+    editions[0]?.year ??
+    null;
+  const selectedYear =
+    year !== null && editions.some((e) => e.year === year) ? year : activeYear;
+  const edition = editions.find((e) => e.year === selectedYear) ?? null;
+
+  const refreshEditions = () =>
+    queryClient.invalidateQueries({ queryKey: EDITIONS_QUERY_KEY });
 
   if (loading) return <div className="flex min-h-[40vh] items-center justify-center"><p className="text-white/60">Memuat timeline...</p></div>;
+  if (isError && editions.length === 0) {
+    return (
+      <div className={glass}>
+        <p className="text-sm text-rose-300/80">Gagal memuat data edisi. Pastikan backend terbaru sudah berjalan.</p>
+        <button onClick={() => refetch()} className="mt-4 rounded-xl border border-white/15 px-4 py-2 text-sm text-white hover:bg-white/5">Coba Lagi</button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -81,7 +101,7 @@ export default function AdminTimelinePage() {
 
       <div className={glass}>
         <label className={labelClass}>Edisi</label>
-        <select className={inputClass} value={year ?? ""} onChange={(e) => setYear(Number(e.target.value))}>
+        <select className={inputClass} value={selectedYear ?? ""} onChange={(e) => setYear(Number(e.target.value))}>
           {editions.map((e) => (
             <option key={e.year} value={e.year}>
               {e.config?.label || `SEVENT X ${e.year}`} {e.competitions.some((c) => c.isActive) ? "(Aktif)" : ""}
@@ -90,9 +110,22 @@ export default function AdminTimelinePage() {
         </select>
       </div>
 
-      {edition && <EditionManagementCard editions={editions} selectedYear={edition.year} onDone={() => load()} />}
-      {edition && <EditionScheduleCard edition={edition} onSaved={() => load(edition.year)} />}
-      {edition && <TimelinePhaseCard edition={edition} />}
+      {edition && (
+        <EditionManagementCard
+          key={`manage-${edition.year}`}
+          editions={editions}
+          selectedYear={edition.year}
+          onDone={refreshEditions}
+        />
+      )}
+      {edition && (
+        <EditionScheduleCard
+          key={`schedule-${edition.year}-${JSON.stringify(edition.config)}`}
+          edition={edition}
+          onSaved={refreshEditions}
+        />
+      )}
+      {edition && <TimelinePhaseCard key={`timeline-${edition.year}`} edition={edition} />}
     </div>
   );
 }
@@ -112,16 +145,15 @@ function EditionScheduleCard({ edition, onSaved }: { edition: Edition; onSaved: 
     finalZoomSendAt: toInputValue(c?.finalZoomSendAt),
     finalZoomStopAt: toInputValue(c?.finalZoomStopAt),
   });
-  useEffect(() => { const cfg = edition.config; setForm({
-    label: cfg?.label ?? `SEVENT X ${edition.year}`, autoPublishEnabled: cfg?.autoPublishEnabled ?? true, zoomEmailEnabled: cfg?.zoomEmailEnabled ?? true,
-    preliminaryPublishAt: toInputValue(cfg?.preliminaryPublishAt), finalPublishAt: toInputValue(cfg?.finalPublishAt),
-    technicalMeetingAt: toInputValue(cfg?.technicalMeetingAt), finalAt: toInputValue(cfg?.finalAt),
-    finalZoomUrl: cfg?.finalZoomUrl ?? "", finalZoomSendAt: toInputValue(cfg?.finalZoomSendAt), finalZoomStopAt: toInputValue(cfg?.finalZoomStopAt),
-  }); }, [edition]);
 
   const set = (k: string, v: unknown) => setForm((p) => ({ ...p, [k]: v }));
 
   const save = async () => {
+    const finalZoomUrl = form.finalZoomUrl.trim();
+    if (finalZoomUrl && !/^https?:\/\//i.test(finalZoomUrl)) {
+      toast.error("Link Zoom Final harus diawali http:// atau https://");
+      return;
+    }
     setSaving(true);
     try {
       await apiClient.put(`/api/admin/editions/${edition.year}/config`, {
@@ -132,7 +164,7 @@ function EditionScheduleCard({ edition, onSaved }: { edition: Edition; onSaved: 
         finalPublishAt: toIso(form.finalPublishAt),
         technicalMeetingAt: toIso(form.technicalMeetingAt),
         finalAt: toIso(form.finalAt),
-        finalZoomUrl: form.finalZoomUrl || null,
+        finalZoomUrl: finalZoomUrl || null,
         finalZoomSendAt: toIso(form.finalZoomSendAt),
         finalZoomStopAt: toIso(form.finalZoomStopAt),
       });
@@ -147,7 +179,7 @@ function EditionScheduleCard({ edition, onSaved }: { edition: Edition; onSaved: 
       <div className="mb-4 flex items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold text-white">Jadwal Edisi (berlaku untuk semua kompetisi)</h2>
-          <p className="text-sm text-white/50">Sumber jadwal untuk pengumuman otomatis, email TM, dan email Zoom final.</p>
+          <p className="text-sm text-white/50">Sumber jadwal untuk pengumuman otomatis, email TM, email Zoom final, dan link Zoom Final di landing.</p>
         </div>
         <button onClick={save} disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-[#C02228] px-4 py-2 text-sm font-medium text-white hover:bg-[#a81c22] disabled:opacity-60">
           <Save className="size-4" /> {saving ? "Menyimpan..." : "Simpan Jadwal"}
@@ -155,7 +187,7 @@ function EditionScheduleCard({ edition, onSaved }: { edition: Edition; onSaved: 
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div><label className={labelClass}>Label edisi</label><input className={inputClass} value={form.label} onChange={(e) => set("label", e.target.value)} /></div>
-        <div><label className={labelClass}>Link Zoom Final</label><input className={inputClass} value={form.finalZoomUrl} onChange={(e) => set("finalZoomUrl", e.target.value)} placeholder="https://..." /></div>
+        <div><label className={labelClass}>Link Zoom Final (publik di landing)</label><input className={inputClass} value={form.finalZoomUrl} onChange={(e) => set("finalZoomUrl", e.target.value)} placeholder="https://..." /></div>
         <div><label className={labelClass}>Pengumuman Penyisihan (auto-publish, WIB)</label><input type="datetime-local" className={inputClass} value={form.preliminaryPublishAt} onChange={(e) => set("preliminaryPublishAt", e.target.value)} /></div>
         <div><label className={labelClass}>Pengumuman Final (jadwal referensi, WIB)</label><input type="datetime-local" className={inputClass} value={form.finalPublishAt} onChange={(e) => set("finalPublishAt", e.target.value)} /></div>
         <div><label className={labelClass}>Technical Meeting Final (WIB)</label><input type="datetime-local" className={inputClass} value={form.technicalMeetingAt} onChange={(e) => set("technicalMeetingAt", e.target.value)} /></div>
@@ -173,24 +205,38 @@ function EditionScheduleCard({ edition, onSaved }: { edition: Edition; onSaved: 
 }
 
 function TimelinePhaseCard({ edition }: { edition: Edition }) {
-  const [slug, setSlug] = useState(edition.competitions[0]?.slug ?? "");
-  const [rows, setRows] = useState<Timeline[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [modal, setModal] = useState<{ mode: "create" | "edit"; row?: Timeline } | null>(null);
+  const queryClient = useQueryClient();
   const comps = edition.competitions;
-  useEffect(() => { if (!comps.find((c) => c.slug === slug)) setSlug(comps[0]?.slug ?? ""); }, [edition.year, comps, slug]);
+  const [slug, setSlug] = useState(comps[0]?.slug ?? "");
+  const [modal, setModal] = useState<{ mode: "create" | "edit"; row?: Timeline } | null>(null);
 
-  const load = async (s = slug) => {
-    if (!s) return; setLoading(true);
-    try { const res = await apiClient.get(`/api/competitions/${s}/timeline`); setRows(res.data?.data ?? []); }
-    catch (e) { toast.error(getErrorMessageWithDefault(e, "Gagal memuat timeline")); }
-    finally { setLoading(false); }
-  };
-  useEffect(() => { load(slug); }, [slug]);
+  const activeSlug = comps.some((c) => c.slug === slug) ? slug : comps[0]?.slug ?? "";
+
+  const {
+    data: rows = [],
+    isLoading: loading,
+    isError,
+  } = useQuery<Timeline[]>({
+    queryKey: ["admin-competition-timeline", activeSlug],
+    queryFn: async () => {
+      if (!activeSlug) return [];
+      const res = await apiClient.get(`/api/competitions/${activeSlug}/timeline`);
+      return res.data?.data ?? [];
+    },
+    enabled: Boolean(activeSlug),
+    staleTime: 0,
+  });
+
+  const refreshTimeline = () =>
+    queryClient.invalidateQueries({ queryKey: ["admin-competition-timeline", activeSlug] });
 
   const remove = async (id: string) => {
     if (!confirm("Hapus timeline ini?")) return;
-    try { await apiClient.delete(`/api/competitions/timelines/${id}`); toast.success("Timeline dihapus"); load(); }
+    try {
+      await apiClient.delete(`/api/competitions/timelines/${id}`);
+      toast.success("Timeline dihapus");
+      await refreshTimeline();
+    }
     catch (e) { toast.error(getErrorMessageWithDefault(e, "Gagal menghapus timeline")); }
   };
 
@@ -199,18 +245,20 @@ function TimelinePhaseCard({ edition }: { edition: Edition }) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-white">Timeline Fase per Kompetisi</h2>
-          <p className="text-sm text-white/50">Dipakai untuk gating peserta/juri dan tampilan landing.</p>
+          <p className="text-sm text-white/50">Dipakai untuk gating peserta/juri dan tampilan timeline landing.</p>
         </div>
         <button onClick={() => setModal({ mode: "create" })} className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2 text-sm text-white hover:bg-white/5"><Plus className="size-4" /> Tambah Fase</button>
       </div>
-      <div className="mb-4 flex gap-2">
+      <div className="mb-4 flex flex-wrap gap-2">
         {comps.map((c) => (
-          <button key={c.slug} onClick={() => setSlug(c.slug)} className={`rounded-lg px-3 py-1.5 text-sm ${slug === c.slug ? "bg-white text-black" : "bg-white/5 text-white/70 hover:bg-white/10"}`}>
+          <button key={c.slug} onClick={() => setSlug(c.slug)} className={`rounded-lg px-3 py-1.5 text-sm ${activeSlug === c.slug ? "bg-white text-black" : "bg-white/5 text-white/70 hover:bg-white/10"}`}>
             {c.name}
           </button>
         ))}
       </div>
-      {loading ? <p className="text-white/60">Memuat...</p> : (
+      {loading ? <p className="text-white/60">Memuat...</p> : isError ? (
+        <p className="text-sm text-rose-300/80">Gagal memuat timeline kompetisi.</p>
+      ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-white/50"><tr><th className="py-2 pr-3">Fase</th><th className="py-2 pr-3">Nama Stage</th><th className="py-2 pr-3">Mulai</th><th className="py-2 pr-3">Selesai</th><th className="py-2 pr-3">Deskripsi</th><th className="py-2">Aksi</th></tr></thead>
@@ -236,7 +284,7 @@ function TimelinePhaseCard({ edition }: { edition: Edition }) {
         </div>
       )}
 
-      {modal && <TimelineModal slug={slug} mode={modal.mode} row={modal.row} onClose={() => setModal(null)} onSaved={() => { setModal(null); load(); }} />}
+      {modal && <TimelineModal slug={activeSlug} mode={modal.mode} row={modal.row} onClose={() => setModal(null)} onSaved={() => { setModal(null); refreshTimeline(); }} />}
     </div>
   );
 }
@@ -272,7 +320,7 @@ function TimelineModal({ slug, mode, row, onClose, onSaved }: { slug: string; mo
       <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#15161A] p-6">
         <div className="mb-4 flex items-center justify-between"><h3 className="text-lg font-semibold text-white">{mode === "edit" ? "Edit Timeline" : "Tambah Timeline"}</h3><button onClick={onClose} className="text-white/60 hover:text-white"><X className="size-5" /></button></div>
         <div className="space-y-3">
-          <div><label className={labelClass}>Nama stage</label><input className={inputClass} value={form.stageName} onChange={(e) => set("stageName", e.target.value)} placeholder="Contoh: Pendaftaran Gelombang 1" /></div>
+          <div><label className={labelClass}>Nama stage (tampil di landing)</label><input className={inputClass} value={form.stageName} onChange={(e) => set("stageName", e.target.value)} placeholder="Contoh: Pendaftaran Gelombang 1" /></div>
           <div><label className={labelClass}>Fase</label><select className={inputClass} value={form.phase} onChange={(e) => set("phase", e.target.value)}>{PHASES.map((p) => <option key={p} value={p}>{PHASE_LABEL[p]} ({p})</option>)}</select></div>
           <div className="grid gap-3 md:grid-cols-2">
             <div><label className={labelClass}>Mulai (WIB)</label><input type="datetime-local" className={inputClass} value={form.startDate} onChange={(e) => set("startDate", e.target.value)} /></div>
@@ -295,7 +343,6 @@ function EditionManagementCard({ editions, selectedYear, onDone }: { editions: E
   const [label, setLabel] = useState(`SEVENT X ${selectedYear + 1}`);
   const [confirmYear, setConfirmYear] = useState("");
   const [loading, setLoading] = useState<"clone" | "activate" | null>(null);
-  useEffect(() => { setFromYear(selectedYear); setToYear(selectedYear + 1); setLabel(`SEVENT X ${selectedYear + 1}`); setConfirmYear(""); }, [selectedYear]);
   const selected = editions.find((e) => e.year === selectedYear);
   const isActive = selected?.competitions.some((c) => c.isActive);
 

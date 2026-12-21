@@ -8,3 +8,10 @@ export type TransformType = {
 export type TwibbonStep = "upload" | "adjust" | "download";
 
 export type CaptionValues = Record<string, string>;
+
+export type TwibbonCompetitionOption = {
+  key: string;
+  label: string;
+  frameSrc: string;
+  caption: string;
+};

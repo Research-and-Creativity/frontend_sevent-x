@@ -43,10 +43,15 @@ export interface Competition {
   series: string;
   year: number;
   description: string;
+  minMember?: number;
   maxMember: number;
   isActive: boolean;
   activeRound?: "PENYISIHAN" | "FINAL";
   prizePool?: string | null;
+  meetUrl?: string | null;
+  rulebookUrl?: string | null;
+  proposalTemplateUrl?: string | null;
+  paymentAmount?: string | null;
   twibbonFrameUrl?: string | null;
   twibbonCaption?: string | null;
   certificateDriveUrl?: string | null;

@@ -1,17 +1,18 @@
 // Waktu disimpan sebagai ISO 8601 + offset WIB (bukan string tampilan),
 // supaya tidak ambigu dan label bisa dibentuk otomatis.
 //
-// ⚠️ TEMPAT MENGUBAH JADWAL TAMPILAN LANDING (saja).
-// File ini HANYA untuk timeline landing dan fallback countdown.
+// ⚠️ FILE FALLBACK JADWAL LANDING.
+// Sumber utama jadwal landing + countdown sekarang adalah timeline kompetisi
+// dari API (diatur admin di /admin/timeline). File ini hanya dipakai sebagai
+// fallback bila API belum/tidak bisa diakses.
 // Jadwal operasional server (validasi buat tim & submit karya, dashboard,
 // scheduler pengumuman) TIDAK mengambil dari file ini — sumbernya ada di
-// backend: scripts/site-timeline.ts -> DEFAULT_TIMELINE_EVENTS.
-// JANGAN menjalankan `npm run timeline:sync` di backend untuk file ini:
-// perubahan landing cukup deploy frontend (Vercel), tanpa menyentuh database.
+// database (edition_config + timelines).
 // Fase REGISTRASI & UPLOAD_KARYA sengaja berbagi rentang tanggal yang sama:
 // landing menggabungkannya jadi satu kartu "Pendaftaran & Submission Lomba".
-// Rulebook/Zoom links sekarang diambil dari data kompetisi API
-// (field rulebookUrl, proposalTemplateUrl, dan config baru di edition).
+// Rulebook/template/biaya/twibbon/Zoom links diambil dari API (field
+// rulebookUrl, proposalTemplateUrl, paymentAmount, twibbonFrameUrl,
+// twibbonCaption di Competition; finalZoomUrl di EditionConfig).
 
 export type TimelinePhase =
   | "REGISTRATION"
@@ -71,20 +72,6 @@ export const TIMELINE_EVENTS: TimelineEvent[] = [
 ];
 
 // Deadline countdown = akhir fase registrasi (satu sumber dengan label timeline),
-// supaya ubah jadwal di TIMELINE_EVENTS langsung mengubah countdown juga.
+// fallback bila API kompetisi belum/tidak bisa diakses.
 export const REGISTRATION_DEADLINE =
   TIMELINE_EVENTS.find((e) => e.phase === "REGISTRATION")?.end ?? TIMELINE_EVENTS[0].end;
-
-// Rulebook/Zoom links sekarang diambil dari data kompetisi API
-// (rulebookUrl, proposalTemplateUrl). Fallback lama dibiarkan untuk
-// kasus belum ter-update database, tapi prioritaskan field dari API.
-export const RULEBOOK_LINKS: Record<string, { label: string; url: string }> = {
-  "software-development": {
-    label: "Softdev Rulebook",
-    url: "https://drive.google.com/drive/folders/1BbCrFSz9n7cMKORzgoKFoXP-wuEAeP2n?usp=drive_link",
-  },
-  "ui-ux": {
-    label: "UI/UX Rulebook",
-    url: "https://drive.google.com/drive/folders/1xr8xSS393c1DegO7hpV10VEEa_CS3bnS?usp=drive_link",
-  },
-};

@@ -61,7 +61,7 @@ export default function JuriWinnerPage() {
         <p className="text-text-secondary text-sm">
           {data?.competition?.name
             ? `Peringkat teratas ${data.competition.name} berdasarkan skor akhir seluruh juri.`
-            : "This is all winner of the SEVENT X 2026 in Softdev competition."}
+            : "Peringkat teratas berdasarkan skor akhir seluruh juri."}
         </p>
       </div>
 

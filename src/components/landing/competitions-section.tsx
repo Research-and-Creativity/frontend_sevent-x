@@ -9,7 +9,9 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { PatternLanding1 } from "./pattern-landing1";
 import { prefersReducedMotion } from "@/lib/accessibility";
 import { useCompetitions } from "@/hooks/use-peserta";
+import { useActiveEditionConfig } from "@/hooks/use-edition-config";
 import { getTeamMemberLimits } from "@/lib/team-member-limits";
+import type { Competition } from "@/types/api";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -17,13 +19,13 @@ if (typeof window !== "undefined") {
 
 type CompetitionCard = {
   key: string;
+  series: string;
   title: string;
   image: string;
   description: string;
-  rulebookUrl?: string;
-  proposalTemplateUrl?: string;
-  meetUrl?: string;
-  finalZoomUrl?: string;
+  rulebookUrl?: string | null;
+  proposalTemplateUrl?: string | null;
+  meetUrl?: string | null;
 };
 
 const LOGO_BY_SLUG: Record<string, string> = {
@@ -31,70 +33,37 @@ const LOGO_BY_SLUG: Record<string, string> = {
   "ui-ux": "/assets/image/logo_uiux.webp",
 };
 
-function getCompetitionLogo(slug: string) {
-  return LOGO_BY_SLUG[slug] ?? "/assets/image/logo_biru.webp";
+function getCompetitionLogo(series: string) {
+  return LOGO_BY_SLUG[series] ?? "/assets/image/logo_biru.webp";
 }
 
 function getTeamLimits(series: string) {
   return getTeamMemberLimits(series);
 }
 
-function toCard(competition: any): CompetitionCard {
-  const series = competition.series ?? competition.slug?.replace(/-\d{4}$/, "") ?? "software-development";
+function toCard(competition: Competition): CompetitionCard {
+  const series =
+    competition.series ?? competition.slug?.replace(/-\d{4}$/, "") ?? "software-development";
   return {
     key: competition.slug,
+    series,
     title: competition.name.toUpperCase(),
-    image: getCompetitionLogo(competition.slug),
+    image: getCompetitionLogo(series),
     description: competition.description,
     rulebookUrl: competition.rulebookUrl,
     proposalTemplateUrl: competition.proposalTemplateUrl,
     meetUrl: competition.meetUrl,
-    finalZoomUrl: competition.finalZoomUrl,
   };
 }
-
-// Daftar fallback rulebook lama (akan digunakan kalau API belum update)
-const FALLBACK_RULEBOOK_LINKS: Record<string, { label: string; url: string }> = {
-  "software-development": {
-    label: "Softdev Rulebook (Fallback)",
-    url: "https://drive.google.com/drive/folders/1BbCrFSz9n7cMKORzgoKFoXP-wuEAeP2n?usp=drive_link",
-  },
-  "ui-ux": {
-    label: "UI/UX Rulebook (Fallback)",
-    url: "https://drive.google.com/drive/folders/1xr8xSS393c1DegO7hpV10VEEa_CS3bnS?usp=drive_link",
-  },
-};
-
-// Fallback cards statis kalau API masih kosong
-const FALLBACK_CARDS: CompetitionCard[] = [
-  {
-    key: "software-development",
-    title: "SOFTWARE DEVELOPMENT",
-    image: "/assets/image/logo_softdev.webp",
-    description: "Lombak website atau mobile aktifkan tim 3-5 orang",
-    rulebookUrl:
-      "https://drive.google.com/drive/folders/1BbCrFSz9n7cMKORzgoKFoXP-wuEAeP2n?usp=drive_link",
-    proposalTemplateUrl:
-      "https://drive.google.com/drive/folders/1xr8xSS393c1DegO7hpV10VEEa_CS3bnS?usp=drive_link",
-  },
-  {
-    key: "ui-ux",
-    title: "UI/UX DESIGN",
-    image: "/assets/image/logo_uiux.webp",
-    description: "Desain antarmuka user experience fokus pada penggunaan",
-    rulebookUrl:
-      "https://drive.google.com/drive/folders/1xr8xSS393c1DegO7hpV10VEEa_CS3bnS?usp=drive_link",
-    proposalTemplateUrl:
-      "https://drive.google.com/drive/folders/1BbCrFSz9n7cMKORzgoKFoXP-wuEAeP2n?usp=drive_link",
-  },
-];
 
 export function CompetitionsSection() {
   const containerRef = useRef<HTMLDivElement>(null);
   const { data: competitions, isLoading } = useCompetitions();
+  const { data: editionConfig } = useActiveEditionConfig();
 
   const activeCompetitions = (competitions ?? []).filter((c) => c.isActive);
-  const cards = activeCompetitions.length > 0 ? activeCompetitions.map(toCard) : [];
+  const cards = activeCompetitions.map(toCard);
+  const finalZoomUrl = editionConfig?.finalZoomUrl ?? null;
 
   useGSAP(
     () => {
@@ -115,7 +84,7 @@ export function CompetitionsSection() {
         scrollTrigger: { trigger: ".comp-grid", start: "top 80%", once: true },
       });
     },
-    { scope: containerRef, dependencies: [isLoading] },
+    { scope: containerRef, dependencies: [isLoading, cards.length] },
   );
 
   return (
@@ -135,32 +104,38 @@ export function CompetitionsSection() {
             COMPETITION
           </h2>
           <p className="text-sm text-white/50 leading-relaxed">
-            {(competitions ?? []).length > 0 ? (
-              (competitions ?? []).map((c) => c.name).join(" dan ") +
-              " features challenges open to teams."
-            ) : (
-              "SEVENT X features two competition categories open to teams:"
-            )}
+            {activeCompetitions.length > 0
+              ? activeCompetitions.map((c) => c.name).join(" dan ") +
+                " features challenges open to teams."
+              : "Competition categories open to teams:"}
           </p>
         </div>
 
         {isLoading ? (
           <div className="comp-grid grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
             {Array.from({ length: 2 }).map((_, i) => (
-              <div key={i} className="h-40 rounded-lg border border-white/10 bg-white/[0.03] animate-pulse" />
+              <div
+                key={i}
+                className="h-40 rounded-lg border border-white/10 bg-white/[0.03] animate-pulse"
+              />
             ))}
+          </div>
+        ) : cards.length === 0 ? (
+          <div className="rounded-lg border border-white/15 bg-black/40 p-10 text-center text-sm text-white/50">
+            Belum ada kompetisi aktif saat ini.
           </div>
         ) : (
           <div className="comp-grid grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
-            {(cards.length > 0 ? cards : FALLBACK_CARDS).map((c) => {
+            {cards.map((c) => {
+              const meet = c.meetUrl ? { label: "Technical Meeting", url: c.meetUrl } : null;
+              const finalZoom = finalZoomUrl
+                ? { label: "Zoom Final", url: finalZoomUrl }
+                : null;
               const rulebook = c.rulebookUrl
                 ? { label: "Guidebook", url: c.rulebookUrl }
-                : (FALLBACK_RULEBOOK_LINKS[c.key] ?? null);
-              const finalZoom = c.finalZoomUrl
-                ? { label: "Zoom Final", url: c.finalZoomUrl }
                 : null;
-              const meet = c.meetUrl
-                ? { label: "Technical Meeting", url: c.meetUrl }
+              const template = c.proposalTemplateUrl
+                ? { label: "Template Proposal", url: c.proposalTemplateUrl }
                 : null;
 
               return (
@@ -174,7 +149,8 @@ export function CompetitionsSection() {
                       alt={c.title}
                       width={176}
                       height={140}
-                      className="w-32 md:w-52 shrink-0 rounded-sm md:self-stretch md:min-h-[140px] object-cover" />
+                      className="w-32 md:w-52 shrink-0 rounded-sm md:self-stretch md:min-h-[140px] object-cover"
+                    />
                     <div className="flex flex-col justify-center md:flex-1">
                       <h3 className="font-display text-xl font-bold tracking-widest text-white mb-3 drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]">
                         {c.title}
@@ -183,73 +159,53 @@ export function CompetitionsSection() {
                         {c.description}
                       </p>
 
-                      {meet && (
-                        <div className="flex flex-col gap-2 mb-3">
-                          <a
-                            href={meet.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 hover:border-white/40 transition-all text-center"
-                          >
-                            Technical Meeting
-                          </a>
-                          {meet.url.includes("zoom") && (
-                            <small className="text-xs text-white/40">
-                              {meet.url.includes("final") ? "Zoom Final" : "Google Meet"}
-                            </small>
+                      {(meet || finalZoom) && (
+                        <div className="mb-3 flex flex-col gap-2">
+                          {meet && (
+                            <a
+                              href={meet.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 hover:border-white/40 transition-all text-center"
+                            >
+                              Technical Meeting
+                            </a>
+                          )}
+                          {finalZoom && (
+                            <a
+                              href={finalZoom.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 hover:border-white/40 transition-all text-center"
+                            >
+                              Zoom Final
+                            </a>
                           )}
                         </div>
                       )}
 
-                      {finalZoom && (
-                        <div className="flex flex-col gap-2 mb-3">
-                          <a
-                            href={finalZoom.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 hover:border-white/40 transition-all text-center"
-                          >
-                            Zoom Final
-                          </a>
-                          <small className="text-xs text-white/40">
-                            Final round technical meeting
-                          </small>
-                        </div>
-                      )}
-
-                      {rulebook && (
-                        <div className="flex flex-col gap-2 mb-3">
-                          <a
-                            href={rulebook.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 hover:border-white/40 transition-all text-center"
-                          >
-                            {rulebook.label}
-                          </a>
-                          {rulebook.url.includes("proposal") && (
-                            <small className="text-xs text-white/40">
-                              {rulebook.url.includes("ui-ux")
-                                ? "Template & Guidebook UI/UX"
-                                : "Template & Guidebook Software Dev"}
-                            </small>
+                      {(rulebook || template) && (
+                        <div className="mb-3 flex flex-col gap-2">
+                          {rulebook && (
+                            <a
+                              href={rulebook.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 hover:border-white/40 transition-all text-center"
+                            >
+                              {rulebook.label}
+                            </a>
                           )}
-                        </div>
-                      )}
-
-                      {c.proposalTemplateUrl && (
-                        <div className="flex flex-col gap-2 mb-3">
-                          <a
-                            href={c.proposalTemplateUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 hover:border-white/40 transition-all text-center"
-                          >
-                            Template
-                          </a>
-                          <small className="text-xs text-white/40">
-                            Unduh template proposal
-                          </small>
+                          {template && (
+                            <a
+                              href={template.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center justify-center rounded-full border border-white/25 bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 hover:border-white/40 transition-all text-center"
+                            >
+                              {template.label}
+                            </a>
+                          )}
                         </div>
                       )}
 
@@ -259,16 +215,9 @@ export function CompetitionsSection() {
                             Register Now!
                           </button>
                         </Link>
-                        {c.proposalTemplateUrl && (
-                          <a
-                            href={c.proposalTemplateUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center flex-1 rounded-full border border-white/25 bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 hover:border-white/40 transition-all text-center"
-                          >
-                            Template
-                          </a>
-                        )}
+                        <p className="text-[11px] text-white/35 text-center">
+                          Tim {getTeamLimits(c.series).min}–{getTeamLimits(c.series).max} orang
+                        </p>
                       </div>
                     </div>
                   </div>
