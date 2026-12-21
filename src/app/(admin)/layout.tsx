@@ -30,14 +30,18 @@ import {
   CalendarClock,
 } from "lucide-react";
 
+// Urutan menurut alur kerja admin: dashboard -> kompetisi -> timeline -> tim & juri -> pengaturan -> hasil -> ekspor
 const mainLinks = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutGrid },
   { href: "/admin/competitions", label: "Kompetisi", icon: Medal },
   { href: "/admin/timeline", label: "Timeline", icon: CalendarClock },
-  { href: "/admin/settings", label: "Pengaturan", icon: Settings },
   { href: "/admin/teams", label: "Registered Team", icon: FileText },
-  { href: "/admin/documents", label: "Verified Team", icon: CheckCircle2 },
+  { href: "/admin/judges", label: "Dewan Juri", icon: Users },
+  { href: "/admin/submissions", label: "Already Submitted", icon: SquarePen },
   { href: "/admin/demographics", label: "Demografi Peserta", icon: BarChart3 },
+  { href: "/admin/results", label: "Results", icon: Trophy },
+  { href: "/admin/settings", label: "Pengaturan", icon: Settings },
+  { href: "/admin/export", label: "Export Sertifikat", icon: FileSpreadsheet },
   { href: "/admin/certificate", label: "Sertifikat", icon: Award },
 ];
 
@@ -67,7 +71,7 @@ function SidebarContent({
         <span className="font-display text-xl font-extrabold">SEVENT X</span>
       </Link>
 
-      <nav className="space-y-1">
+      <nav className="space-y-1 flex-1 overflow-y-auto">
         {mainLinks.map((l) => {
           // Hanya Registered Team (antrean kerja) yang diberi badge. Verified
           // Team adalah arsip read-only — tidak ada yang menunggu review di sana.
@@ -94,7 +98,7 @@ function SidebarContent({
       <p className="mt-8 mb-2 text-[10px] tracking-widest text-white/40">
         PENILAIAN
       </p>
-      <nav className="space-y-1">
+      <nav className="space-y-1 flex-1 overflow-y-auto">
         <Link
           href="/admin/judges"
           onClick={onNavigate}
@@ -132,7 +136,7 @@ function SidebarContent({
       <p className="mt-8 mb-2 text-[10px] tracking-widest text-white/40">
         WEB INFORMATION
       </p>
-      <nav className="space-y-1">
+      <nav className="space-y-1 flex-1 overflow-y-auto">
         {webLinks.map((l) => (
           <Link
             key={l.href}
@@ -203,8 +207,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="min-h-screen bg-black text-white flex">
-      {/* Navigasi mobile: hamburger melayang + drawer slide-over dengan backdrop.
-          Sidebar desktop (md ke atas) tetap sticky dan tidak berubah. */}
+      {/* Navigasi mobile: hamburger melayang + drawer slide-over dengan backdrop.          Sidebar desktop (md ke atas) tetap sticky dan tidak berubah. */}
       <button
         onClick={() => setIsNavOpen(true)}
         aria-label={isNavOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
@@ -224,30 +227,31 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           onClick={() => setIsNavOpen(false)}
         />
         <div
-          className={`absolute left-0 top-0 flex h-full w-64 flex-col overflow-hidden border-r border-white/10 bg-black p-6 shadow-[0_0_50px_rgba(125,140,255,0.4)] transition-all duration-300 ease-out ${isNavOpen ? "translate-x-0" : "-translate-x-full"}`}>
-            <Image src="/assets/image/pattern-landing2.svg" alt="" width={1440} height={1712} className="absolute inset-0 w-full h-full object-cover opacity-[0.12] pointer-events-none" />
-            <button
-              onClick={() => setIsNavOpen(false)}
-              aria-label="Tutup menu navigasi"
-              className="absolute right-4 top-4 z-20 text-white/60 hover:text-white"
-            >
-              <X className="h-6 w-6" />
-            </button>
-            <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto">
-              <SidebarContent
-                pathname={pathname}
-                onNavigate={() => setIsNavOpen(false)}
-                onLogout={handleLogout}
-                reviewCounts={{ pendingReview }}
-              />
-            </div>
+          className={`absolute left-0 top-0 flex h-full w-64 flex-col overflow-hidden border-r border-white/10 bg-black p-6 shadow-[0_0_50px_rgba(125,140,255,0.4)] transition-all duration-300 ease-out ${isNavOpen ? "translate-x-0" : "-translate-x-full"}`}
+        >
+          <Image src="/assets/image/pattern-landing2.svg" alt="" width={1440} height={1712} className="absolute inset-0 w-full h-full object-cover opacity-[0.12] pointer-events-none" />
+          <button
+            onClick={() => setIsNavOpen(false)}
+            aria-label="Tutup menu navigasi"
+            className="absolute right-4 top-4 z-20 text-white/60 hover:text-white"
+          >
+            <X className="h-6 w-6" />
+          </button>
+          <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <SidebarContent
+              pathname={pathname}
+              onNavigate={() => setIsNavOpen(false)}
+              onLogout={handleLogout}
+              reviewCounts={{ pendingReview }}
+            />
           </div>
         </div>
+      </div>
 
       {/* Sidebar ditempel setinggi viewport supaya tidak ikut ter-scroll saat
           halaman konten panjang. min-h-0 wajib: tanpa itu flex item tidak mau
           menyusut sehingga nav yang panjang malah terpotong. */}
-      <aside className="hidden md:flex md:sticky top-0 h-screen w-64 shrink-0 border-r border-white/10 p-6 flex flex-col bg-black shadow-[0_0_50px_rgba(125,140,255,0.4)] overflow-hidden">
+      <aside className="hidden md:flex md:sticky top-0 h-screen w-80 shrink-0 border-r border-white/10 p-6 flex flex-col bg-black shadow-[0_0_50px_rgba(125,140,255,0.4)] overflow-hidden">
         <Image src="/assets/image/pattern-landing2.svg" alt="" width={1440} height={1712} className="absolute inset-0 w-full h-full object-cover opacity-[0.12] pointer-events-none" />
         <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto">
           <SidebarContent

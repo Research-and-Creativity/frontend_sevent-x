@@ -8,9 +8,10 @@
 // backend: scripts/site-timeline.ts -> DEFAULT_TIMELINE_EVENTS.
 // JANGAN menjalankan `npm run timeline:sync` di backend untuk file ini:
 // perubahan landing cukup deploy frontend (Vercel), tanpa menyentuh database.
-//
-// Fase REGISTRATION & UPLOAD_KARYA sengaja berbagi rentang tanggal yang sama:
+// Fase REGISTRASI & UPLOAD_KARYA sengaja berbagi rentang tanggal yang sama:
 // landing menggabungkannya jadi satu kartu "Pendaftaran & Submission Lomba".
+// Rulebook/Zoom links sekarang diambil dari data kompetisi API
+// (field rulebookUrl, proposalTemplateUrl, dan config baru di edition).
 
 export type TimelinePhase =
   | "REGISTRATION"
@@ -72,9 +73,11 @@ export const TIMELINE_EVENTS: TimelineEvent[] = [
 // Deadline countdown = akhir fase registrasi (satu sumber dengan label timeline),
 // supaya ubah jadwal di TIMELINE_EVENTS langsung mengubah countdown juga.
 export const REGISTRATION_DEADLINE =
-  TIMELINE_EVENTS.find((e) => e.phase === "REGISTRATION")?.end ??
-  TIMELINE_EVENTS[0].end;
+  TIMELINE_EVENTS.find((e) => e.phase === "REGISTRATION")?.end ?? TIMELINE_EVENTS[0].end;
 
+// Rulebook/Zoom links sekarang diambil dari data kompetisi API
+// (rulebookUrl, proposalTemplateUrl). Fallback lama dibiarkan untuk
+// kasus belum ter-update database, tapi prioritaskan field dari API.
 export const RULEBOOK_LINKS: Record<string, { label: string; url: string }> = {
   "software-development": {
     label: "Softdev Rulebook",

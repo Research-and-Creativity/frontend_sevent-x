@@ -10,18 +10,16 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
-const para = "";
-
 const faqs = [
   {
     q: "Siapa yang boleh ikut dan berapa anggota timnya?",
     a: (
       <>
-        <p className={para}>
+        <p className="">
           Siswa SMA/sederajat dan mahasiswa aktif S1/D4/D3 dari seluruh Indonesia
           dapat mengikuti kompetisi.
         </p>
-        <p className={para}>
+        <p className="">
           Satu tim terdiri dari minimal 1 orang hingga maksimal 5 orang,
           tergantung cabang lomba. Seluruh anggota tim harus berasal dari
           institusi yang sama.
@@ -33,12 +31,12 @@ const faqs = [
     q: "Subtema apa yang bisa dipilih?",
     a: (
       <>
-        <p className={para}>
+        <p className="">
           Pilih satu subtema SDGs: Zero Hunger, Good Health and Well-being,
           Quality Education, Gender Equality, Decent Work and Economic Growth,
           atau Responsible Consumption and Production.
         </p>
-        <p className={para}>
+        <p className="">
           Khusus Software Development, tersedia satu subtema tambahan: Industry,
           Innovation, and Infrastructure.
         </p>
@@ -49,19 +47,14 @@ const faqs = [
     q: "Apa saja yang harus dikumpulkan?",
     a: (
       <>
-        <p className={para}>
-          <span className="font-semibold text-white/90">Software Development</span>{" "}
-          - kategori website: URL website yang aktif dan link repository GitHub
-          publik. Kategori mobile: file .apk (.ipa opsional) dan link repository
-          GitHub publik.
+        <p className="">
+          <span className="font-semibold text-white/90">Software Development</span>{" "} - kategori website: URL website yang aktif dan link repository GitHub publik. Kategori mobile: file .apk (.ipa opsional) dan link repository GitHub publik.
         </p>
-        <p className={para}>
-          <span className="font-semibold text-white/90">UI/UX Design</span> - link
-          project Figma dan link prototype Figma (Mobile atau Desktop).
+        <p className="">
+          <span className="font-semibold text-white/90">UI/UX Design</span> - link project Figma dan link prototype Figma (Mobile atau Desktop).
         </p>
-        <p className={para}>
-          Semua lomba juga wajib mengumpulkan proposal dan surat pernyataan
-          orisinalitas menggunakan template dari panitia.
+        <p className="mt-2">
+          Semua lomba juga wajib mengumpulkan proposal dan surat pernyataan orisinalitas menggunakan template dari panitia.
         </p>
       </>
     ),
@@ -70,13 +63,11 @@ const faqs = [
     q: "Apa syarat teknis yang perlu diperhatikan?",
     a: (
       <>
-        <p className={para}>
-          Website harus aktif dan bisa diakses kapan saja; boleh menggunakan domain
-          gratis maupun berbayar. File .apk harus bisa diinstal dan bebas malware.
+        <p className="">
+          Website harus aktif dan bisa diakses kapan saja; boleh menggunakan domain gratis maupun berbayar. File .apk harus bisa diinstal dan bebas malware.
         </p>
-        <p className={para}>
-          Repository GitHub wajib publik dan aktif selama perlombaan. Link Figma
-          harus aktif, berstatus Public, dan memiliki akses View Only.
+        <p className="">
+          Repository GitHub wajib publik dan aktif selama perlombaan. Link Figma harus aktif, berstatus Public, dan memiliki akses View Only.
         </p>
       </>
     ),
@@ -85,39 +76,13 @@ const faqs = [
     q: "Berapa karya yang boleh dikirim dan apakah harus orisinal?",
     a: (
       <>
-        <p className={para}>
+        <p className="">
           Setiap tim hanya boleh mengirim satu karya dan satu proposal.
         </p>
-        <p className={para}>
-          Karya harus merupakan ide asli tim tanpa plagiarisme. Keputusan juri
-          bersifat final.
+        <p className="">
+          Karya harus merupakan ide asli tim tanpa plagiarisme. Keputusan juri bersifat final.
         </p>
       </>
-    ),
-  },
-  {
-    q: "GUIDEBOOK",
-    a: (
-      <div className="flex flex-wrap gap-3">
-        <a
-          href="https://drive.google.com/drive/folders/1xr8xSS393c1DegO7hpV10VEEa_CS3bnS?usp=drive_link"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/[0.05] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10 hover:border-white/40"
-        >
-          UI/UX Rulebook
-          <ExternalLink className="h-4 w-4" />
-        </a>
-        <a
-          href="https://drive.google.com/drive/folders/1BbCrFSz9n7cMKORzgoKFoXP-wuEAeP2n?usp=drive_link"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/[0.05] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10 hover:border-white/40"
-        >
-          Softdev Rulebook
-          <ExternalLink className="h-4 w-4" />
-        </a>
-      </div>
     ),
   },
 ];
@@ -157,16 +122,10 @@ export function FaqSection() {
                   {f.q}
                 </span>
                 <ChevronDown
-                  className={`h-5 w-5 shrink-0 text-white/60 transition-transform duration-300 ${
-                    open === i ? "rotate-180" : ""
-                  }`}
-                />
+                  className={`h-5 w-5 shrink-0 text-white/60 transition-transform duration-300 ${open === i ? "rotate-180" : ""}`} />
               </button>
               <div
-                className={`grid transition-all duration-300 ease-in-out ${
-                  open === i ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-                }`}
-              >
+                className={`grid transition-all duration-300 ease-in-out ${open === i ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
                 <div className="overflow-hidden">
                   <div className="border-t border-white/10 bg-white/[0.02] px-6 py-6 text-sm leading-relaxed text-white/75 sm:text-[15px]">
                     <div className="max-w-prose space-y-3">{f.a}</div>
