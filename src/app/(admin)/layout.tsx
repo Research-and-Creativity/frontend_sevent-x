@@ -175,7 +175,7 @@ function SidebarContent({
             return (
               <DropdownMenu key={l.href} asChild className="w-full">
                 <DropdownMenuTrigger
-                  className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${pathname?.startsWith(l.href) ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.25)]" : "text-white/60 hover:text-white hover:bg-white/5"}`}
+                  className="flex items-center gap-3 mb-10"px-4 py-3 rounded-xl text-sm font-medium transition-colors ${pathname?.startsWith(l.href) ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.25)]" : "text-white/60 hover:text-white hover:bg-white/5"}`}
                 >
                   <l.icon className="w-5 h-5" />
                   <span className="flex-1">{l.label}</span>
@@ -208,7 +208,7 @@ function SidebarContent({
               key={l.href}
               href={l.href}
               onClick={onNavigate}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${pathname?.startsWith(l.href) ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.25)]" : "text-white/60 hover:text-white hover:bg-white/5"}`}
+              className="flex items-center gap-3 mb-10"px-4 py-3 rounded-xl text-sm font-medium transition-colors ${pathname?.startsWith(l.href) ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.25)]" : "text-white/60 hover:text-white hover:bg-white/5"}`}
             >
               <l.icon className="w-5 h-5" />
               <span className="flex-1">{l.label}</span>
@@ -230,7 +230,7 @@ function SidebarContent({
         <Link
           href="/admin/judges"
           onClick={onNavigate}
-          className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${pathname?.startsWith("/admin/judges") ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.25)]" : "text-white/60 hover:text-white hover:bg-white/5"}`}
+          className="flex items-center gap-3 mb-10"px-4 py-3 rounded-xl text-sm font-medium transition-colors ${pathname?.startsWith("/admin/judges") ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.25)]" : "text-white/60 hover:text-white hover:bg-white/5"}`}
         >
           <Users className="w-5 h-5" />
           <span className="flex-1">Dewan Juri</span>
@@ -238,4 +238,4 @@ function SidebarContent({
         <Link
           href="/admin/submissions"
           onClick={onNavigate}
-          className={`flex items-center gap-3 
+          className="flex items-center gap-3 mb-10"
